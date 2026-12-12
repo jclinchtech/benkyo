@@ -208,12 +208,8 @@ export function BillingClient({
             Server-Authoritative NGN Pricing & Launch Feature Flag
           </p>
           <p className="mt-0.5">
-            Prices are fetched strictly from Neon PostgreSQL (`full_course_60d`, {ngnDisplay}),
-            and entitlement gating can be switched on or off anytime from the{" "}
-            <Link href="/admin" className="font-semibold text-[var(--primary)] hover:underline">
-              Admin Dashboard
-            </Link>
-            .
+            Prices and launch-access settings are fetched strictly from Neon PostgreSQL
+            (`full_course_60d`, {ngnDisplay}).
           </p>
         </div>
       </section>

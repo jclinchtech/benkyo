@@ -3,7 +3,19 @@
   "services": {
     "app": {
       "root": ".",
-      "framework": "nextjs"
+      "framework": "nextjs",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "worker",
+          "format": "url",
+          "env": "WORKER_URL"
+        }
+      ]
+    },
+    "worker": {
+      "root": "worker",
+      "runtime": "container"
     }
   },
   "rewrites": [
@@ -11,5 +23,12 @@
       "source": "/(.*)",
       "destination": { "service": "app" }
     }
-  ]
+  ],
+  "schedules": {
+    "daily-retention-purge": {
+      "schedule": "0 3 * * *",
+      "path": "/api/jobs/retention-purge",
+      "requestMethod": "POST"
+    }
+  }
 }

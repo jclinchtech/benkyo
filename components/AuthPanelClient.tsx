@@ -16,7 +16,6 @@ import {
 import { getAuthClient } from "@/lib/auth/client";
 import { transferGuestProgress } from "@/lib/guest-progress";
 import { BenkyoLogoMark, FujiBlossomArtwork } from "@/components/WashiIllustrations";
-import { isAdminRole } from "@/lib/auth/roles";
 
 interface AuthPanelClientProps {
   nextPath: string;
@@ -159,7 +158,7 @@ export function AuthPanelClient({
         }
         setSuccessNote("Account created. Opening your study plan setup...");
         const target =
-          safeNext.startsWith("/admin") || safeNext.startsWith("/billing")
+          safeNext.startsWith("/billing")
             ? safeNext
             : previewDay
               ? `/onboarding?previewDay=${previewDay}`
@@ -268,14 +267,6 @@ export function AuthPanelClient({
             >
               Continue Day {currentUser.placementDay}
             </Link>
-            {isAdminRole(currentUser.role) && (
-              <Link
-                href="/admin"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2 text-sm font-semibold text-[var(--text)] btn-tactile"
-              >
-                Admin
-              </Link>
-            )}
             <button
               type="button"
               disabled={loading}

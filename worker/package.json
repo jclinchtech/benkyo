@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "tsx index.ts",
+    "start": "tsx index.ts serve",
     "tts:free": "tsx index.ts batch-tts --days=1-6",
     "purge": "tsx index.ts purge-retention",
     "typecheck": "tsc --noEmit"

@@ -32,6 +32,9 @@ const serverEnvSchema = z.object({
   PAYSTACK_SECRET_KEY: z.string().min(1).optional(),
   FLUTTERWAVE_SECRET_KEY: z.string().min(1).optional(),
   FLUTTERWAVE_WEBHOOK_HASH: z.string().min(1).optional(),
+  CRON_SECRET: z.string().min(16).optional(),
+  WORKER_AUTH_SECRET: z.string().min(16).optional(),
+  WORKER_URL: z.string().url().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

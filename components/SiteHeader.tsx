@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Grid3X3, LayoutDashboard, LogIn, Menu, Repeat, Shield, UserCheck } from "lucide-react";
+import { BookOpen, Grid3X3, LayoutDashboard, LogIn, Menu, Repeat, UserCheck } from "lucide-react";
 import { BenkyoLogoMark } from "@/components/WashiIllustrations";
-import { isAdminRole } from "@/lib/auth/roles";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -26,7 +25,6 @@ export function SiteHeader({ sessionSummary = null }: SiteHeaderProps) {
           <Icon size={19} aria-hidden="true" />{label}
         </Link>
       ))}
-      {isAdminRole(sessionSummary?.role) && <Link href="/admin" className="workspace-link" aria-current={pathname.startsWith("/admin") ? "page" : undefined}><Shield size={19} aria-hidden="true" />Admin</Link>}
       <Link href="/auth" className="workspace-link workspace-account">
         {sessionSummary ? <UserCheck size={19} aria-hidden="true" /> : <LogIn size={19} aria-hidden="true" />}
         {sessionSummary ? sessionSummary.name : "Sign in"}
