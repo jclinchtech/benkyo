@@ -52,11 +52,14 @@ export default async function LearnPathPage() {
   const passedDays = new Set(progressList.filter((p) => p.exitCheckPassed).map((p) => p.dayNumber));
   const fullOpen = Boolean(activeSession);
 
+  const maxModuleNumber = modulesList.reduce((acc, m) => Math.max(acc, m.moduleNumber), 12);
+  const maxDayNumber = modulesList.reduce((acc, m) => Math.max(acc, m.endDay), 60);
+
   return (
     <div className="space-y-8">
       <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold text-[var(--text)]">60-Day Learning Path</h1>
+          <h1 className="text-2xl font-bold text-[var(--text)]">{maxDayNumber}-Day Learning Path</h1>
           <span
             className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-semibold ${
               fullOpen
@@ -80,7 +83,7 @@ export default async function LearnPathPage() {
           {!session
             ? "Try Days 1 and 2, then create a free account to continue learning."
             : fullOpen
-            ? "All 12 modules (Days 1-60) are currently open so you can study the entire Japanese progression seamlessly."
+            ? `All ${modulesList.length} modules (Days 1-${maxDayNumber}) are currently open so you can study the entire Japanese progression seamlessly.`
             : "Sign in with an active account to continue learning."}
         </p>
       </section>
@@ -119,7 +122,9 @@ export default async function LearnPathPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-[var(--text)]">Modules 2-12 (Days 7-60)</h2>
+        <h2 className="text-lg font-bold text-[var(--text)]">
+          Modules 2-{maxModuleNumber} (Days 7-{maxDayNumber})
+        </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {modulesList
             .filter((m) => m.moduleNumber > 1)

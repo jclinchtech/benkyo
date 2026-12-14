@@ -16,7 +16,7 @@ const funnelBodySchema = z.object({
     "post_preview_learning_started",
     "returning_signin",
   ]),
-  dayNumber: z.number().int().min(1).max(60).optional(),
+  dayNumber: z.number().int().min(1).max(365).optional(),
 });
 
 /**

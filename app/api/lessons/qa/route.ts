@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
@@ -9,7 +9,7 @@ import { canAccessCurriculumDay } from "@/lib/payments/verify";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const createThreadSchema = z.object({
-  dayNumber: z.number().int().min(1).max(60),
+  dayNumber: z.number().int().min(1).max(365),
   title: z.string().trim().min(3).max(120),
   body: z.string().trim().min(5).max(800),
 });
@@ -61,7 +61,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const [lesson] = await db
     .select({ id: schema.lessons.id })
     .from(schema.lessons)
-    .where(eq(schema.lessons.dayNumber, parsed.data.dayNumber))
+    .where(and(eq(schema.lessons.dayNumber, parsed.data.dayNumber), eq(schema.lessons.publishStatus, "published")))
     .limit(1);
 
   if (!lesson) {

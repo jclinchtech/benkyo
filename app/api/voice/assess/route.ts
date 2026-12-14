@@ -35,7 +35,7 @@ import {
 } from "@/lib/voice/assess";
 
 const assessRequestSchema = z.object({
-  dayNumber: z.number().int().min(1).max(60),
+  dayNumber: z.number().int().min(1).max(365),
   promptKey: z.string().trim().min(1).max(120),
   referenceText: z.string().trim().min(1).max(200),
   objectKey: z.string().min(1).max(260).optional(),

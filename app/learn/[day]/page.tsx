@@ -5,6 +5,7 @@ import {
   getBillingPolicy,
   getLessonQaThreads,
   getLessonViewByDay,
+  getModulesAndFreeLessons,
   getUserLessonProgressList,
   type FullLessonView,
 } from "@/db/queries";
@@ -29,12 +30,12 @@ export default async function LessonDayPage({ params, searchParams }: LessonDayP
   const [{ day }, query] = await Promise.all([params, searchParams]);
   const dayNumber = Number.parseInt(day, 10);
 
-  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 60) {
+  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 365) {
     return (
       <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
         <h1 className="text-xl font-bold text-[var(--text)]">Lesson Not Found</h1>
         <p className="mt-2 text-sm text-[var(--text-muted)]">
-          Choose a day between 1 and 60 from the learning path.
+          Choose an available curriculum day from the learning path.
         </p>
         <Link
           href="/learn"
@@ -129,12 +130,39 @@ export default async function LessonDayPage({ params, searchParams }: LessonDayP
   }
 
   let lessonView: FullLessonView | null = null;
+  let totalDays = 60;
+  let dbConnected = false;
   if (process.env.DATABASE_URL) {
     try {
-      lessonView = await getLessonViewByDay(dayNumber);
+      const [fetchedLesson, catalog] = await Promise.all([
+        getLessonViewByDay(dayNumber),
+        getModulesAndFreeLessons(),
+      ]);
+      dbConnected = true;
+      lessonView = fetchedLesson;
+      if (catalog.modules.length > 0) {
+        totalDays = catalog.modules.reduce((acc, m) => Math.max(acc, m.endDay), 60);
+      }
     } catch {
       lessonView = null;
     }
+  }
+
+  if (!lessonView && (dbConnected || dayNumber > 60)) {
+    return (
+      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h1 className="text-xl font-bold text-[var(--text)]">Lesson Not Found</h1>
+        <p className="mt-2 text-sm text-[var(--text-muted)]">
+          Day {dayNumber} has not been published yet.
+        </p>
+        <Link
+          href="/learn"
+          className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white"
+        >
+          Back to Learning Path
+        </Link>
+      </section>
+    );
   }
 
   const preview = lessonView ? null : getDayPreview(dayNumber);
@@ -209,6 +237,7 @@ export default async function LessonDayPage({ params, searchParams }: LessonDayP
   return (
     <LessonPlayerClient
       lesson={resolvedLesson}
+      totalDays={totalDays}
       initialProgress={initialProgress}
       initialQaThreads={qaThreads}
       defaultRomajiVisible={romajiParam}

@@ -12,9 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#1e3a5f",
     icons: [
       {
-        src: "/icon.svg",
+        src: "/images/benkyo-sun-mark.png",
         sizes: "any",
-        type: "image/svg+xml",
+        type: "image/png",
       },
     ],
   };

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
@@ -37,7 +37,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     })
     .from(schema.exercises)
     .innerJoin(schema.lessons, eq(schema.exercises.lessonId, schema.lessons.id))
-    .where(eq(schema.exercises.id, parsed.data.exerciseId))
+    .where(and(eq(schema.exercises.id, parsed.data.exerciseId), eq(schema.lessons.publishStatus, "published")))
     .limit(1);
 
   if (!exerciseRow) {

@@ -11,7 +11,7 @@ import {
 import { canAccessCurriculumDay } from "@/lib/payments/verify";
 
 const progressUpdateSchema = z.object({
-  dayNumber: z.number().int().min(1).max(60),
+  dayNumber: z.number().int().min(1).max(365),
   voiceCompleted: z.boolean().optional(),
   textCompleted: z.boolean().optional(),
   qaCompleted: z.boolean().optional(),
@@ -57,7 +57,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const [lesson] = await db
     .select({ id: schema.lessons.id })
     .from(schema.lessons)
-    .where(eq(schema.lessons.dayNumber, parsed.data.dayNumber))
+    .where(and(eq(schema.lessons.dayNumber, parsed.data.dayNumber), eq(schema.lessons.publishStatus, "published")))
     .limit(1);
 
   if (!lesson) {

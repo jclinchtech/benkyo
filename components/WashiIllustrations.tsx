@@ -9,7 +9,7 @@ import Image from "next/image";
 export function BenkyoLogoMark({ className = "h-10 w-10" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#fff9f0] ring-1 ring-black/10 ${className}`}
     >
       <Image
         src="/images/benkyo-sun-mark.png"

@@ -7,7 +7,7 @@ import { getActiveUserSession } from "@/lib/auth/session";
 import { canAccessLearningDay } from "@/lib/learning-access";
 
 const createSessionSchema = z.object({
-  dayNumber: z.number().int().min(1).max(60),
+  dayNumber: z.number().int().min(1).max(365),
 });
 
 /**

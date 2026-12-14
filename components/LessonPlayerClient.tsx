@@ -69,6 +69,7 @@ interface LessonStageProgress {
 
 interface LessonPlayerClientProps {
   lesson: FullLessonView;
+  totalDays?: number;
   initialProgress?: LessonStageProgress;
   initialQaThreads?: LessonQaThreadView[];
   defaultRomajiVisible?: boolean;
@@ -83,6 +84,7 @@ interface LessonPlayerClientProps {
  */
 export function LessonPlayerClient({
   lesson,
+  totalDays = 60,
   initialProgress = {
     voiceCompleted: false,
     textCompleted: false,
@@ -867,7 +869,7 @@ export function LessonPlayerClient({
                 <span>Day {lesson.dayNumber - 1}</span>
               </Link>
             )}
-            {lesson.dayNumber < 60 &&
+            {lesson.dayNumber < totalDays &&
               (progress.exitCheckPassed ? (
                 <Link
                   href={`/learn/${lesson.dayNumber + 1}`}
@@ -1895,7 +1897,7 @@ export function LessonPlayerClient({
                     <span>Create free account for Day 3</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
-                ) : lesson.dayNumber < 60 ? (
+                ) : lesson.dayNumber < totalDays ? (
                   <Link
                     href={`/learn/${lesson.dayNumber + 1}`}
                     className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-white btn-tactile"

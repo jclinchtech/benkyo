@@ -8,7 +8,7 @@ export const MAX_VOICE_DURATION_SEC = 30;
 export const VOICE_RETENTION_DAYS = 30;
 
 export const voiceUploadRequestSchema = z.object({
-  dayNumber: z.number().int().min(1).max(60),
+  dayNumber: z.number().int().min(1).max(365),
   contentType: z.enum(ALLOWED_VOICE_MIME_TYPES),
   sizeBytes: z.number().int().min(1).max(MAX_VOICE_BYTES),
   durationSeconds: z.number().min(0.2).max(MAX_VOICE_DURATION_SEC),

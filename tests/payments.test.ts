@@ -44,7 +44,8 @@ describe("lib/payments/verify", () => {
     expect(canAccessCurriculumDay(60, false, false)).toBe(true);
     expect(canAccessCurriculumDay(7, true, true)).toBe(true);
     expect(canAccessCurriculumDay(60, true, true)).toBe(true);
-    expect(canAccessCurriculumDay(61, true, false)).toBe(false);
+    expect(canAccessCurriculumDay(61, true, false)).toBe(true);
+    expect(canAccessCurriculumDay(366, true, false)).toBe(false);
     expect(formatNgnFromKobo(1_500_000)).toBe("NGN 15,000");
   });
 

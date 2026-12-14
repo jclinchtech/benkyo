@@ -1,4 +1,4 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 
 export interface BillingPolicyView {
@@ -78,7 +78,7 @@ export interface FullLessonView {
   exercises: LessonExercisePublic[];
 }
 
-/** Query all 12 modules and Module 1 free lessons from Neon PostgreSQL. */
+/** Query modules that contain at least one published lesson plus published free-tier lessons. */
 export async function getModulesAndFreeLessons() {
   const db = getDb();
   const [mods, freeLessons] = await Promise.all([
@@ -91,6 +91,13 @@ export async function getModulesAndFreeLessons() {
         endDay: schema.modules.endDay,
       })
       .from(schema.modules)
+      .where(
+        sql`EXISTS (
+          SELECT 1 FROM public.lessons l
+          WHERE l.module_id = ${schema.modules.id}
+            AND l.publish_status = 'published'
+        )`
+      )
       .orderBy(asc(schema.modules.moduleNumber)),
     db
       .select({
@@ -101,7 +108,7 @@ export async function getModulesAndFreeLessons() {
         estimatedMinutes: schema.lessons.estimatedMinutes,
       })
       .from(schema.lessons)
-      .where(eq(schema.lessons.isFreeTier, true))
+      .where(and(eq(schema.lessons.isFreeTier, true), eq(schema.lessons.publishStatus, "published")))
       .orderBy(asc(schema.lessons.dayNumber)),
   ]);
 
@@ -109,7 +116,7 @@ export async function getModulesAndFreeLessons() {
 }
 
 /**
- * Fetch a single curriculum day without ever querying exercise_answer_keys.
+ * Fetch a single published curriculum day without ever querying exercise_answer_keys.
  */
 export async function getLessonViewByDay(dayNumber: number): Promise<FullLessonView | null> {
   const db = getDb();
@@ -129,7 +136,7 @@ export async function getLessonViewByDay(dayNumber: number): Promise<FullLessonV
       pronunciationFocus: schema.lessons.pronunciationFocus,
     })
     .from(schema.lessons)
-    .where(eq(schema.lessons.dayNumber, dayNumber))
+    .where(and(eq(schema.lessons.dayNumber, dayNumber), eq(schema.lessons.publishStatus, "published")))
     .limit(1);
 
   if (!lesson) return null;
@@ -349,7 +356,7 @@ export async function getBoundedCurriculumContext(unlockedDayCap: number, target
         roleplayJson: schema.lessons.roleplayJson,
       })
       .from(schema.lessons)
-      .where(eq(schema.lessons.dayNumber, targetDay))
+      .where(and(eq(schema.lessons.dayNumber, targetDay), eq(schema.lessons.publishStatus, "published")))
       .limit(1),
     db
       .select({
@@ -359,14 +366,24 @@ export async function getBoundedCurriculumContext(unlockedDayCap: number, target
       })
       .from(schema.vocabularyItems)
       .innerJoin(schema.lessons, eq(schema.vocabularyItems.lessonId, schema.lessons.id))
-      .where(sql`${schema.lessons.dayNumber} <= ${unlockedDayCap}`),
+      .where(
+        and(
+          sql`${schema.lessons.dayNumber} <= ${unlockedDayCap}`,
+          eq(schema.lessons.publishStatus, "published")
+        )
+      ),
     db
       .select({
         pattern: schema.grammarPatterns.pattern,
       })
       .from(schema.grammarPatterns)
       .innerJoin(schema.lessons, eq(schema.grammarPatterns.lessonId, schema.lessons.id))
-      .where(sql`${schema.lessons.dayNumber} <= ${unlockedDayCap}`),
+      .where(
+        and(
+          sql`${schema.lessons.dayNumber} <= ${unlockedDayCap}`,
+          eq(schema.lessons.publishStatus, "published")
+        )
+      ),
   ]);
 
   const lesson = targetLesson[0];

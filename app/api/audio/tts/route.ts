@@ -24,7 +24,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 const ttsQuerySchema = z.object({
   text: z.string().trim().min(1).max(160),
   speaker: z.enum(["A", "B"]).default("A"),
-  day: z.coerce.number().int().min(1).max(60).optional(),
+  day: z.coerce.number().int().min(1).max(365).optional(),
 });
 
 /**

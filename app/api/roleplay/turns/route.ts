@@ -29,7 +29,7 @@ import {
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const turnRequestSchema = z.object({
-  dayNumber: z.number().int().min(1).max(60),
+  dayNumber: z.number().int().min(1).max(365),
   sessionId: z.string().min(1).max(120).nullable().optional(),
   learnerMessage: z.string().trim().min(1).max(240),
 });

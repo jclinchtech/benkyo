@@ -106,7 +106,7 @@ export default async function DashboardPage() {
   const lastCompletedDay = progressRows
     .filter((p) => p.status === "completed")
     .reduce((max, p) => Math.max(max, p.dayNumber), 0);
-  const nextSuggestedDay = Math.min(60, Math.max(session.placementDay || 1, lastCompletedDay + 1));
+  const nextSuggestedDay = Math.min(365, Math.max(session.placementDay || 1, lastCompletedDay + 1));
   const nextAllowed = canAccessLearningDay(
     nextSuggestedDay,
     true,

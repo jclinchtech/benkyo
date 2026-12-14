@@ -61,7 +61,7 @@ export function canAccessCurriculumDay(
 ): boolean {
   void _hasActiveEntitlement;
   void _paywallEnabled;
-  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 60) {
+  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 365) {
     return false;
   }
   return true;

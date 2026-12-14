@@ -35,6 +35,10 @@ export const metadata: Metadata = {
   title: "BENKYO Shimatsu - 60-Day Japanese Beginner LMS",
   description:
     "Structured 60-day Japanese beginner LMS combining voice, parallel kana/kanji script training, bounded AI roleplay Q&A, and FSRS spaced repetition.",
+  icons: {
+    icon: "/images/benkyo-sun-mark.png",
+    apple: "/images/benkyo-sun-mark.png",
+  },
 };
 
 export default async function RootLayout({

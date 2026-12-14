@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, Headphones, Languages } from "lucide-react";
+import { BenkyoLogoMark } from "@/components/WashiIllustrations";
 import { getActiveUserSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,13 @@ export default async function HomePage() {
         <div><h2>A path worth following.</h2><p>Explore the 60-day programme, from the basics to practical conversations.</p></div>
         <Link href="/learn" className="public-outline-button">Explore the study path <ArrowRight size={18} aria-hidden="true" /></Link>
       </section>
-      <footer className="public-footer"><span>BENKYO <em>Shimatsu</em></span><div><Link href="/suggestions">Suggestion box</Link><Link href="/auth">Sign in</Link></div></footer>
+      <footer className="public-footer">
+        <span className="public-footer-brand">
+          <BenkyoLogoMark className="h-8 w-8 shrink-0" />
+          <span>BENKYO <em>Shimatsu</em></span>
+        </span>
+        <div><Link href="/suggestions">Suggestion box</Link><Link href="/auth">Sign in</Link></div>
+      </footer>
     </div>
   );
 }
