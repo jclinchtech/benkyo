@@ -125,7 +125,18 @@ export async function playJapaneseAudio(
         return;
       }
       if (!response.ok) {
-        throw new Error(`TTS HTTP ${response.status}`);
+        const errBody = (await response.json().catch(() => ({}))) as {
+          quotaPaused?: boolean;
+          error?: string;
+        };
+        const reason = errBody.quotaPaused
+          ? errBody.error ?? "AI voice synthesis is temporarily paused."
+          : `TTS HTTP ${response.status}`;
+        const err = new Error(reason) as Error & { userMessage?: string };
+        if (errBody.quotaPaused && errBody.error) {
+          err.userMessage = errBody.error;
+        }
+        throw err;
       }
       const blob = await response.blob();
       if (controller.signal.aborted || currentToken !== playbackToken) {
@@ -143,8 +154,15 @@ export async function playJapaneseAudio(
       }
       const spoke = speakWithBrowserFallback(cleanText, rate);
       options?.onStateChange?.("idle");
+      const customMessage =
+        err instanceof Error && "userMessage" in err
+          ? (err as Error & { userMessage?: string }).userMessage
+          : undefined;
       if (!spoke) {
-        options?.onError?.("Audio playback unavailable right now. Check connection or device volume.");
+        options?.onError?.(
+          customMessage ??
+            "Audio playback unavailable right now. Check connection or device volume."
+        );
       }
       return;
     } finally {

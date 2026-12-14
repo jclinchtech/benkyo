@@ -214,6 +214,10 @@ export function LessonPlayerClient({
   const [roleplayInput, setRoleplayInput] = useState("");
   const [roleplayLoading, setRoleplayLoading] = useState(false);
   const [roleplayError, setRoleplayError] = useState<string | null>(null);
+  const [aiQuotaPause, setAiQuotaPause] = useState<{
+    message: string;
+    alternatives: string[];
+  } | null>(null);
   const [guestTurnsRemaining, setGuestTurnsRemaining] = useState<number | null>(null);
   const [guestLimitReached, setGuestLimitReached] = useState(false);
 
@@ -681,6 +685,8 @@ export function LessonPlayerClient({
         remainingRequests?: number;
         guestTurnsLimit?: number;
         guestLimitReached?: boolean;
+        quotaPaused?: boolean;
+        alternatives?: string[];
         turn?: {
           replyJa: string;
           replyKana: string;
@@ -699,6 +705,20 @@ export function LessonPlayerClient({
       };
 
       if (!turnRes.ok || !turnData.turn) {
+        if (turnRes.status === 503 && turnData.quotaPaused) {
+          setAiQuotaPause({
+            message:
+              turnData.error ??
+              "Guren live AI conversation is temporarily paused while daily quota resets.",
+            alternatives: turnData.alternatives ?? [
+              "Pass the Quick Check Quiz",
+              "Review Model Dialogue & Kana Stroke Lab",
+              "Ask or read Lesson Q&A",
+            ],
+          });
+          setRoleplayError(null);
+          return;
+        }
         if (turnRes.status === 429 || turnData.guestLimitReached) {
           setGuestLimitReached(true);
           setGuestTurnsRemaining(0);
@@ -1648,18 +1668,25 @@ export function LessonPlayerClient({
                   id="roleplay-input"
                   type="text"
                   value={roleplayInput}
-                  disabled={roleplayLoading || guestLimitReached}
+                  disabled={roleplayLoading || guestLimitReached || Boolean(aiQuotaPause)}
                   onChange={(e) => setRoleplayInput(e.target.value)}
                   placeholder={
-                    guestLimitReached
-                      ? "Guest Guren preview limit reached (3/3)"
-                      : "Reply to Guren..."
+                    aiQuotaPause
+                      ? "Guren is paused while daily AI quota resets"
+                      : guestLimitReached
+                        ? "Guest Guren preview limit reached (3/3)"
+                        : "Reply to Guren..."
                   }
                   className="min-h-[44px] flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] disabled:opacity-60"
                 />
                 <button
                   type="submit"
-                  disabled={!roleplayInput.trim() || roleplayLoading || guestLimitReached}
+                  disabled={
+                    !roleplayInput.trim() ||
+                    roleplayLoading ||
+                    guestLimitReached ||
+                    Boolean(aiQuotaPause)
+                  }
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55"
                 >
                   {roleplayLoading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -1667,6 +1694,36 @@ export function LessonPlayerClient({
                 </button>
               </div>
             </form>
+
+            {aiQuotaPause && (
+              <div
+                role="alert"
+                className="mt-3 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-3 text-xs"
+              >
+                <p className="font-semibold text-[var(--text)]">Guren AI Tutor Temporarily Paused</p>
+                <p className="mt-1 text-[var(--text-muted)]">{aiQuotaPause.message}</p>
+                <ul className="mt-2 list-disc space-y-0.5 pl-4 text-[var(--text)]">
+                  {aiQuotaPause.alternatives.map((alt) => (
+                    <li key={alt}>{alt}</li>
+                  ))}
+                </ul>
+                {!roleplayCompleted && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      roleplayCompletedRef.current = true;
+                      setRoleplayCompleted(true);
+                      if (mcqPassedRef.current && !progressRef.current.qaCompleted) {
+                        void persistProgressPatch({ qaCompleted: true });
+                      }
+                    }}
+                    className="mt-2.5 inline-flex min-h-[36px] items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-semibold text-[var(--primary)] hover:bg-[var(--surface-muted)]"
+                  >
+                    Use starter dialogue self-review to complete Roleplay
+                  </button>
+                )}
+              </div>
+            )}
 
             {!isSignedIn && guestTurnsRemaining !== null && !guestLimitReached && (
               <p className="mt-2 text-xs text-[var(--text-muted)]">

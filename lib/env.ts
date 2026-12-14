@@ -35,6 +35,22 @@ const serverEnvSchema = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   WORKER_AUTH_SECRET: z.string().min(16).optional(),
   WORKER_URL: z.string().url().optional(),
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().positive().optional(),
+  SMTP_SECURE: z.enum(["true", "false"]).optional(),
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASS: z.string().min(1).optional(),
+  MAIL_FROM_EMAIL: z.string().min(1).optional(),
+  MAIL_FROM_NAME: z.string().min(1).optional(),
+  CONTACT_TO_EMAIL: z.string().min(1).optional(),
+  CONTACT_REPLY_TO: z.string().min(1).optional(),
+  ALERT_EMAILS: z.string().optional(),
+  ALERT_SMS_PHONE: z.string().optional(),
+  BULKSMSNIGERIA_API_TOKEN: z.string().min(1).optional(),
+  BULKSMSNIGERIA_BASE_URL: z.string().url().optional(),
+  BULKSMSNIGERIA_SENDER_ID: z.string().min(1).optional(),
+  AI_DAILY_QUOTA_LIMIT: z.coerce.number().int().positive().optional(),
+  VOICE_DAILY_QUOTA_LIMIT: z.coerce.number().int().positive().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

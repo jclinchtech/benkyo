@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getBillingPolicy } from "@/db/queries";
-import { getCachedJapaneseAudio, synthesizeJapaneseAudio } from "@/lib/audio/tts";
+import {
+  getCachedJapaneseAudio,
+  synthesizeJapaneseAudioWithStatus,
+} from "@/lib/audio/tts";
 import { getActiveUserSession } from "@/lib/auth/session";
 import { getEnv } from "@/lib/env";
 import {
@@ -10,6 +13,12 @@ import {
   resolveSignedVisitorId,
 } from "@/lib/guest-allowance";
 import { canAccessLearningDay } from "@/lib/learning-access";
+import {
+  buildQuotaPausedPayload,
+  getQuotaStatus,
+  recordQuotaUsage,
+  triggerProviderQuotaExhaustion,
+} from "@/lib/quota/monitor";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const ttsQuerySchema = z.object({
@@ -72,7 +81,17 @@ export async function GET(request: Request): Promise<NextResponse> {
   });
 
   let visitorCookieToSet: string | null = null;
-  if (!cachedAudio) {
+  let wavBuffer = cachedAudio;
+
+  if (!wavBuffer) {
+    const voiceQuota = await getQuotaStatus("voice", env);
+    if (voiceQuota.paused) {
+      return NextResponse.json(
+        buildQuotaPausedPayload("voice", voiceQuota.pausedUntil),
+        { status: 503 }
+      );
+    }
+
     if (session) {
       const rate = await checkRateLimit(`tts:user:${session.userId}`, 180, 3600);
       if (!rate.allowed) {
@@ -100,27 +119,45 @@ export async function GET(request: Request): Promise<NextResponse> {
         );
       }
     }
-  }
 
-  const wavBuffer =
-    cachedAudio ??
-    (await synthesizeJapaneseAudio({
+    await recordQuotaUsage("voice", env);
+    const ttsResult = await synthesizeJapaneseAudioWithStatus({
       text: parsed.data.text,
       speaker: parsed.data.speaker,
       apiKey: env.GEMINI_API_KEY!,
       model: env.GEMINI_TTS_MODEL,
-    }));
+    });
+
+    if (ttsResult.quotaExhausted) {
+      const paused = await triggerProviderQuotaExhaustion(
+        "voice",
+        "Gemini TTS API quota exhausted (HTTP 429)",
+        env
+      );
+      return NextResponse.json(buildQuotaPausedPayload("voice", paused.pausedUntil), {
+        status: 503,
+      });
+    }
+
+    wavBuffer = ttsResult.buffer;
+  }
 
   if (!wavBuffer) {
     return NextResponse.json({ error: "Unable to synthesize audio right now" }, { status: 503 });
   }
+
+  const cacheControl = visitorCookieToSet
+    ? "private, no-store"
+    : parsed.data.day && parsed.data.day >= 3
+      ? "private, max-age=86400"
+      : "public, max-age=86400";
 
   const response = new NextResponse(new Uint8Array(wavBuffer), {
     status: 200,
     headers: {
       "Content-Type": "audio/wav",
       "Content-Length": String(wavBuffer.length),
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": cacheControl,
     },
   });
 

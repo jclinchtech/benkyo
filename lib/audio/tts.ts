@@ -67,15 +67,21 @@ export function getCachedJapaneseAudio(params: {
   return hit;
 }
 
-/** Synthesize Japanese speech (`audio/wav`) via Gemini Interactions TTS (`gemini-3.8-flash-tts`). */
-export async function synthesizeJapaneseAudio(params: {
+export interface SynthesizeAudioResult {
+  buffer: Buffer | null;
+  quotaExhausted?: boolean;
+  errorStatus?: number;
+}
+
+/** Synthesize Japanese speech (`audio/wav`) via Gemini Interactions TTS (`gemini-3.8-flash-tts`), reporting quota exhaustion. */
+export async function synthesizeJapaneseAudioWithStatus(params: {
   text: string;
   speaker: "A" | "B";
   apiKey: string;
   model: string;
-}): Promise<Buffer | null> {
+}): Promise<SynthesizeAudioResult> {
   const cached = getCachedJapaneseAudio(params);
-  if (cached) return cached;
+  if (cached) return { buffer: cached };
 
   const voice = params.speaker === "B" ? GEMINI_TTS_VOICES.B : GEMINI_TTS_VOICES.A;
   try {
@@ -95,7 +101,11 @@ export async function synthesizeJapaneseAudio(params: {
     });
 
     if (!response.ok) {
-      return null;
+      return {
+        buffer: null,
+        quotaExhausted: response.status === 429,
+        errorStatus: response.status,
+      };
     }
 
     const json = (await response.json()) as {
@@ -111,15 +121,26 @@ export async function synthesizeJapaneseAudio(params: {
     const audioPart = json.steps?.[0]?.content?.find(
       (part) => part.type === "audio" && typeof part.data === "string" && part.data.length > 0
     );
-    if (!audioPart?.data) return null;
+    if (!audioPart?.data) return { buffer: null };
 
     const buffer = Buffer.from(audioPart.data, "base64");
-    if (buffer.length < 44) return null;
+    if (buffer.length < 44) return { buffer: null };
 
     const key = getCacheKey(params.text, params.speaker, params.model);
     setCachedAudio(key, buffer);
-    return buffer;
+    return { buffer };
   } catch {
-    return null;
+    return { buffer: null };
   }
+}
+
+/** Synthesize Japanese speech (`audio/wav`) via Gemini Interactions TTS (`gemini-3.8-flash-tts`). */
+export async function synthesizeJapaneseAudio(params: {
+  text: string;
+  speaker: "A" | "B";
+  apiKey: string;
+  model: string;
+}): Promise<Buffer | null> {
+  const res = await synthesizeJapaneseAudioWithStatus(params);
+  return res.buffer;
 }

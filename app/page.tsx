@@ -39,7 +39,7 @@ export default async function HomePage() {
         <div><h2>A path worth following.</h2><p>Explore the 60-day programme, from the basics to practical conversations.</p></div>
         <Link href="/learn" className="public-outline-button">Explore the study path <ArrowRight size={18} aria-hidden="true" /></Link>
       </section>
-      <footer className="public-footer"><span>BENKYO <em>Shimatsu</em></span><div><Link href="/auth">Sign in</Link></div></footer>
+      <footer className="public-footer"><span>BENKYO <em>Shimatsu</em></span><div><Link href="/suggestions">Suggestion box</Link><Link href="/auth">Sign in</Link></div></footer>
     </div>
   );
 }

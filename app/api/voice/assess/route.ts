@@ -14,6 +14,13 @@ import {
   resolveSignedVisitorId,
 } from "@/lib/guest-allowance";
 import { canAccessLearningDay } from "@/lib/learning-access";
+import {
+  buildQuotaPausedPayload,
+  getQuotaStatus,
+  isGeminiQuotaError,
+  recordQuotaUsage,
+  triggerProviderQuotaExhaustion,
+} from "@/lib/quota/monitor";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createLearnerRecordingReadUrl } from "@/lib/storage/neon-storage";
 import {
@@ -38,13 +45,18 @@ const assessRequestSchema = z.object({
   selfReviewed: z.boolean().default(true),
 });
 
+interface GeminiVoiceAttempt {
+  assessment: VoiceAssessmentResult | null;
+  quotaExhausted?: boolean;
+}
+
 async function runGeminiInlineAudioAssessment(params: {
   audioBase64: string;
   mimeType: AllowedVoiceMimeType;
   referenceText: string;
   apiKey: string;
   model: string;
-}): Promise<VoiceAssessmentResult | null> {
+}): Promise<GeminiVoiceAttempt> {
   try {
     const ai = new GoogleGenAI({ apiKey: params.apiKey });
     const response = await ai.models.generateContent({
@@ -78,23 +90,25 @@ async function runGeminiInlineAudioAssessment(params: {
     const parsed = geminiVoiceResponseSchema.safeParse(
       JSON.parse((response.text ?? "").trim()) as unknown
     );
-    if (!parsed.success) return null;
+    if (!parsed.success) return { assessment: null };
 
     return {
-      provider: "gemini_audio",
-      transcript: parsed.data.transcript,
-      rubric: {
-        accuracy: Number(parsed.data.accuracy.toFixed(1)),
-        fluency: Number(parsed.data.fluency.toFixed(1)),
-        completeness: Number(parsed.data.completeness.toFixed(1)),
-        pronunciation: Number(parsed.data.pronunciation.toFixed(1)),
-        moraTiming: Number(parsed.data.moraTiming.toFixed(1)),
-        intonation: Number(parsed.data.intonation.toFixed(1)),
+      assessment: {
+        provider: "gemini_audio",
+        transcript: parsed.data.transcript,
+        rubric: {
+          accuracy: Number(parsed.data.accuracy.toFixed(1)),
+          fluency: Number(parsed.data.fluency.toFixed(1)),
+          completeness: Number(parsed.data.completeness.toFixed(1)),
+          pronunciation: Number(parsed.data.pronunciation.toFixed(1)),
+          moraTiming: Number(parsed.data.moraTiming.toFixed(1)),
+          intonation: Number(parsed.data.intonation.toFixed(1)),
+        },
+        summary: parsed.data.summary,
       },
-      summary: parsed.data.summary,
     };
-  } catch {
-    return null;
+  } catch (err) {
+    return { assessment: null, quotaExhausted: isGeminiQuotaError(err) };
   }
 }
 
@@ -103,11 +117,11 @@ async function runGeminiAudioAssessmentFromStorage(
   referenceText: string,
   apiKey: string,
   model: string
-): Promise<VoiceAssessmentResult | null> {
+): Promise<GeminiVoiceAttempt> {
   try {
     const signedGetUrl = await createLearnerRecordingReadUrl(objectKey);
     const audioRes = await fetch(signedGetUrl, { cache: "no-store" });
-    if (!audioRes.ok) return null;
+    if (!audioRes.ok) return { assessment: null };
     const audioBase64 = Buffer.from(await audioRes.arrayBuffer()).toString("base64");
     return runGeminiInlineAudioAssessment({
       audioBase64,
@@ -116,8 +130,8 @@ async function runGeminiAudioAssessmentFromStorage(
       apiKey,
       model,
     });
-  } catch {
-    return null;
+  } catch (err) {
+    return { assessment: null, quotaExhausted: isGeminiQuotaError(err) };
   }
 }
 
@@ -271,13 +285,34 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     let guestAssessment: VoiceAssessmentResult | null = null;
     if (hasUsableGemini && parsed.data.audioBase64) {
-      guestAssessment = await runGeminiInlineAudioAssessment({
+      const voiceQuota = await getQuotaStatus("voice", env);
+      if (voiceQuota.paused) {
+        return NextResponse.json(
+          buildQuotaPausedPayload("voice", voiceQuota.pausedUntil),
+          { status: 503 }
+        );
+      }
+
+      await recordQuotaUsage("voice", env);
+      const geminiAttempt = await runGeminiInlineAudioAssessment({
         audioBase64: parsed.data.audioBase64,
         mimeType: parsed.data.audioMimeType ?? "audio/webm",
         referenceText: parsed.data.referenceText,
         apiKey: env.GEMINI_API_KEY!,
         model: env.GEMINI_MODEL,
       });
+
+      if (geminiAttempt.quotaExhausted) {
+        const paused = await triggerProviderQuotaExhaustion(
+          "voice",
+          "Gemini voice assessment quota exhausted",
+          env
+        );
+        return NextResponse.json(buildQuotaPausedPayload("voice", paused.pausedUntil), {
+          status: 503,
+        });
+      }
+      guestAssessment = geminiAttempt.assessment;
     }
 
     if (!guestAssessment) {
@@ -333,21 +368,45 @@ export async function POST(request: Request): Promise<NextResponse> {
     Boolean(env.AZURE_SPEECH_REGION);
 
   let assessment: VoiceAssessmentResult | null = null;
-  if (hasUsableGemini && parsed.data.objectKey) {
-    assessment = await runGeminiAudioAssessmentFromStorage(
-      parsed.data.objectKey,
-      parsed.data.referenceText,
-      env.GEMINI_API_KEY!,
-      env.GEMINI_MODEL
-    );
-  } else if (hasUsableGemini && parsed.data.audioBase64) {
-    assessment = await runGeminiInlineAudioAssessment({
-      audioBase64: parsed.data.audioBase64,
-      mimeType: parsed.data.audioMimeType ?? "audio/webm",
-      referenceText: parsed.data.referenceText,
-      apiKey: env.GEMINI_API_KEY!,
-      model: env.GEMINI_MODEL,
-    });
+  const wantsGeminiAudio =
+    hasUsableGemini && Boolean(parsed.data.objectKey || parsed.data.audioBase64);
+
+  if (wantsGeminiAudio) {
+    const voiceQuota = await getQuotaStatus("voice", env);
+    if (voiceQuota.paused) {
+      return NextResponse.json(
+        buildQuotaPausedPayload("voice", voiceQuota.pausedUntil),
+        { status: 503 }
+      );
+    }
+
+    await recordQuotaUsage("voice", env);
+    const geminiAttempt = parsed.data.objectKey
+      ? await runGeminiAudioAssessmentFromStorage(
+          parsed.data.objectKey,
+          parsed.data.referenceText,
+          env.GEMINI_API_KEY!,
+          env.GEMINI_MODEL
+        )
+      : await runGeminiInlineAudioAssessment({
+          audioBase64: parsed.data.audioBase64!,
+          mimeType: parsed.data.audioMimeType ?? "audio/webm",
+          referenceText: parsed.data.referenceText,
+          apiKey: env.GEMINI_API_KEY!,
+          model: env.GEMINI_MODEL,
+        });
+
+    if (geminiAttempt.quotaExhausted) {
+      const paused = await triggerProviderQuotaExhaustion(
+        "voice",
+        "Gemini voice assessment quota exhausted",
+        env
+      );
+      return NextResponse.json(buildQuotaPausedPayload("voice", paused.pausedUntil), {
+        status: 503,
+      });
+    }
+    assessment = geminiAttempt.assessment;
   }
 
   if (!assessment && hasAzure && parsed.data.objectKey) {

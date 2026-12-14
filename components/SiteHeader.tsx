@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Grid3X3, LayoutDashboard, LogIn, Menu, Repeat, UserCheck } from "lucide-react";
+import {
+  BookOpen,
+  Grid3X3,
+  LayoutDashboard,
+  LogIn,
+  Menu,
+  MessageSquarePlus,
+  Repeat,
+  UserCheck,
+} from "lucide-react";
 import { BenkyoLogoMark } from "@/components/WashiIllustrations";
 
 const NAV_ITEMS = [
@@ -10,6 +19,7 @@ const NAV_ITEMS = [
   { href: "/learn", label: "Lessons", icon: BookOpen },
   { href: "/kana", label: "Kana Lab", icon: Grid3X3 },
   { href: "/review", label: "Review", icon: Repeat },
+  { href: "/suggestions", label: "Suggestions", icon: MessageSquarePlus },
 ] as const;
 
 interface SiteHeaderProps {

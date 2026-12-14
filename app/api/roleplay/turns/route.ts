@@ -19,6 +19,13 @@ import {
 } from "@/lib/guest-allowance";
 import { romajiToHiragana } from "@/lib/ime";
 import { canAccessLearningDay } from "@/lib/learning-access";
+import {
+  buildQuotaPausedPayload,
+  getQuotaStatus,
+  isGeminiQuotaError,
+  recordQuotaUsage,
+  triggerProviderQuotaExhaustion,
+} from "@/lib/quota/monitor";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const turnRequestSchema = z.object({
@@ -148,6 +155,11 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const env = getEnv();
+  const aiQuota = await getQuotaStatus("ai", env);
+  if (aiQuota.paused) {
+    return NextResponse.json(buildQuotaPausedPayload("ai", aiQuota.pausedUntil), { status: 503 });
+  }
+
   const hasUsableGeminiKey =
     Boolean(env.GEMINI_API_KEY) &&
     !env.GEMINI_API_KEY!.startsWith("replace-with-") &&
@@ -157,6 +169,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   if (hasUsableGeminiKey) {
     try {
+      await recordQuotaUsage("ai", env);
       const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY! });
       const systemInstruction = buildBoundedRoleplaySystemPrompt({
         unlockedDayCap: parsed.data.dayNumber,
@@ -187,7 +200,17 @@ export async function POST(request: Request): Promise<NextResponse> {
       if (validated.success) {
         turnResponse = validated.data;
       }
-    } catch {
+    } catch (err) {
+      if (isGeminiQuotaError(err)) {
+        const paused = await triggerProviderQuotaExhaustion(
+          "ai",
+          "Gemini roleplay quota exhausted",
+          env
+        );
+        return NextResponse.json(buildQuotaPausedPayload("ai", paused.pausedUntil), {
+          status: 503,
+        });
+      }
       turnResponse = null;
     }
   }
