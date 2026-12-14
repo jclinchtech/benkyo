@@ -17,6 +17,7 @@ function getLocalNetworkOrigins(): string[] {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: { unoptimized: true },
   allowedDevOrigins: getLocalNetworkOrigins(),
 };
 
