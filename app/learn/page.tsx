@@ -6,8 +6,16 @@ import {
 } from "@/db/queries";
 import { getActiveUserSession } from "@/lib/auth/session";
 import { MODULE_ONE_DAYS, MODULE_SUMMARIES } from "@/lib/curriculum/sample-lessons";
+import { buildPageMetadata } from "@/lib/seo/site";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildPageMetadata({
+  title: "60-Day Japanese Study Path (12 Modules)",
+  description:
+    "Browse BENKYO Shimatsu's 12 sequential Japanese beginner modules across Days 1-60. Start Days 1 and 2 as a free guest with zero sign-up.",
+  path: "/learn",
+});
 
 export default async function LearnPathPage() {
   const session = await getActiveUserSession();

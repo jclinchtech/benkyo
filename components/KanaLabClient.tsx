@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Lock, Volume2 } from "lucide-react";
+import { GurenEmblem } from "@/components/GurenEmblem";
 import { StrokeCanvas } from "@/components/StrokeCanvas";
 import { playJapaneseAudio } from "@/lib/audio/play-japanese";
 import { romajiToHiragana } from "@/lib/ime";
@@ -162,9 +163,13 @@ export function KanaLabClient({ items, isGuest = false }: KanaLabClientProps) {
                   <span>Pronounce</span>
                 </button>
               </div>
-              <p className="mt-3 rounded-md bg-[var(--surface-muted)] p-3 text-xs text-[var(--text)]">
-                {selectedItem.mnemonics}
-              </p>
+              <div className="mt-3 flex items-start gap-2.5 rounded-md bg-[var(--surface-muted)] p-3 text-xs text-[var(--text)]">
+                <GurenEmblem size="xs" state="idle" className="mt-0.5" />
+                <div>
+                  <span className="block font-semibold text-[var(--primary)]">Guren Memory Hook</span>
+                  <span>{selectedItem.mnemonics}</span>
+                </div>
+              </div>
               <div className="mt-4">
                 <StrokeCanvas
                   character={selectedItem.character}

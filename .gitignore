@@ -47,5 +47,7 @@ next-env.d.ts
 /.impeccable/
 /log.md
 /todo.md
+
+/marketing/
 # Admin is maintained as a separate private repository.
 /admin/

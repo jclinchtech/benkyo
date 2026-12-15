@@ -16,13 +16,14 @@ import {
   Mic,
   MicOff,
   Repeat,
-  Sparkles,
   Square,
   Timer,
   Volume2,
 } from "lucide-react";
+import { GurenEmblem } from "@/components/GurenEmblem";
 import { StrokeCanvas } from "@/components/StrokeCanvas";
 import type { FullLessonView, LessonQaThreadView } from "@/db/queries";
+import { buildPhonemeCoachChips } from "@/lib/ai/guren-coach";
 import { playJapaneseAudio, stopJapaneseAudio } from "@/lib/audio/play-japanese";
 import {
   getResumeStep,
@@ -32,6 +33,10 @@ import {
 } from "@/lib/curriculum/lesson-steps";
 import { romajiToHiragana } from "@/lib/ime";
 import { readGuestProgress, saveGuestProgress } from "@/lib/guest-progress";
+import {
+  markLessonCompletedToday,
+  updateReminderTargetDay,
+} from "@/lib/notifications/lesson-reminder";
 
 function currentTimeMs(): number {
   return Date.now();
@@ -142,6 +147,9 @@ export function LessonPlayerClient({
   const [imeInput, setImeInput] = useState("");
   const [selectedChoices, setSelectedChoices] = useState<Record<string, string>>({});
   const [gradeResults, setGradeResults] = useState<Record<string, GradeFeedbackState>>({});
+  const [gurenExplanations, setGurenExplanations] = useState<
+    Record<string, { loading: boolean; text?: string; error?: string }>
+  >({});
   const [progress, setProgress] = useState<LessonStageProgress>(normalizedInitialProgress);
   const [progressNotice, setProgressNotice] = useState<string | null>(null);
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
@@ -201,6 +209,15 @@ export function LessonPlayerClient({
       }
     };
   }, [recordedAudioUrl]);
+
+  // Keep daily browser reminder target day and same-day completion state synchronized.
+  useEffect(() => {
+    if (progress.exitCheckPassed) {
+      markLessonCompletedToday(lesson.dayNumber);
+    } else {
+      updateReminderTargetDay(lesson.dayNumber);
+    }
+  }, [lesson.dayNumber, progress.exitCheckPassed]);
 
   // Phase 1 Bounded AI Roleplay State
   const [roleplaySessionId, setRoleplaySessionId] = useState<string | null>(null);
@@ -827,6 +844,13 @@ export function LessonPlayerClient({
                 </button>
               ))}
             </div>
+
+            <Link
+              href="/settings#notifications"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--primary)] hover:border-[var(--primary)]"
+            >
+              Daily reminder settings
+            </Link>
             </div>
           </details>
         </div>
@@ -1097,12 +1121,26 @@ export function LessonPlayerClient({
               <p className="mt-2 rounded-md bg-[var(--surface-muted)] p-3 text-xs text-[var(--text-muted)]">
                 {lesson.corePattern.usageNote}
               </p>
-              {lesson.pronunciationFocus && (
-                <p className="mt-2 text-xs text-[var(--text-muted)]">
-                  <strong className="text-[var(--text)]">Pronunciation:</strong>{" "}
-                  {lesson.pronunciationFocus}
-                </p>
-              )}
+                {lesson.pronunciationFocus && (
+                  <p className="mt-2 text-xs text-[var(--text-muted)]">
+                    <strong className="text-[var(--text)]">Pronunciation:</strong>{" "}
+                    {lesson.pronunciationFocus}
+                  </p>
+                )}
+
+                <div className="mt-3 flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/70 p-3 text-xs">
+                  <GurenEmblem
+                    size="sm"
+                    state={activeAudioKey ? "speaking" : micMode === "recording" ? "listening" : "idle"}
+                  />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[var(--primary)]">Guren Listening Tip</p>
+                    <p className="mt-0.5 text-[var(--text-muted)]">
+                      Listen once at normal speed, slow down to 0.75x if needed, then speak aloud or
+                      type &ldquo;{lesson.corePattern.romaji}&rdquo; before moving to Step 2.
+                    </p>
+                  </div>
+                </div>
 
               {/* Guided Speaking / Mic Consent & Non-Mic Typed Alternative */}
               <div className="mt-5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-4">
@@ -1215,6 +1253,54 @@ export function LessonPlayerClient({
                         {voiceFeedback.rubric.fluency}/5 | Mora {voiceFeedback.rubric.moraTiming}/5
                       </p>
                     )}
+                    <div className="mt-2.5 border-t border-[var(--border)] pt-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)]">
+                          <GurenEmblem size="xs" state="idle" />
+                          <span>Guren Phoneme &amp; Mora Coach</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void playJapaneseAudio(lesson.corePattern.japanese, {
+                              rate: 0.75,
+                              dayNumber: lesson.dayNumber,
+                              onStateChange: (playbackState) => {
+                                setActiveAudioKey(playbackState === "idle" ? null : "core-slow");
+                                setAudioPlaybackState(playbackState);
+                              },
+                              onError: (msg) => setAudioNotice(msg),
+                            })
+                          }
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 text-[11px] font-semibold text-[var(--primary)] hover:border-[var(--primary)]"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {activeAudioKey === "core-slow" && audioPlaybackState === "loading"
+                              ? "Loading..."
+                              : "Slow Replay (0.75x)"}
+                          </span>
+                        </button>
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {buildPhonemeCoachChips({
+                          japanese: lesson.corePattern.japanese,
+                          kana: lesson.corePattern.kana,
+                          romaji: lesson.corePattern.romaji,
+                          moraTimingScore: voiceFeedback.rubric?.moraTiming,
+                        }).map((chip) => (
+                          <div
+                            key={chip.id}
+                            className="rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px]"
+                          >
+                            <span className="font-semibold text-[var(--primary)]">
+                              {chip.label}:
+                            </span>{" "}
+                            <span className="text-[var(--text-muted)]">{chip.detail}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                     {voiceFeedback.guestZeroRetention && (
                       <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                         Zero-retention guest assessment: audio analyzed in memory and discarded
@@ -1392,11 +1478,27 @@ export function LessonPlayerClient({
                   ))}
                 </div>
                 {activeScriptChar && (
-                  <StrokeCanvas
-                    character={activeScriptChar.char}
-                    romaji={activeScriptChar.romaji}
-                    strokeCount={activeScriptChar.strokes}
-                  />
+                  <div className="space-y-3">
+                    <StrokeCanvas
+                      character={activeScriptChar.char}
+                      romaji={activeScriptChar.romaji}
+                      strokeCount={activeScriptChar.strokes}
+                    />
+                    <div className="flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
+                      <GurenEmblem size="sm" state="idle" />
+                      <div>
+                        <p className="font-semibold text-[var(--primary)]">
+                          Guren Script Note - {activeScriptChar.char} ({activeScriptChar.romaji})
+                        </p>
+                        <p className="mt-0.5 text-[var(--text-muted)]">
+                          Trace {activeScriptChar.strokes} clean stroke
+                          {activeScriptChar.strokes === 1 ? "" : "s"} following the guide grid, then
+                          type &ldquo;{activeScriptChar.romaji}&rdquo; in the check card to link sound
+                          and handwriting.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </>
             ) : (
@@ -1562,6 +1664,12 @@ export function LessonPlayerClient({
                           disabled={state?.loading}
                           onClick={() => {
                             setSelectedChoices((prev) => ({ ...prev, [ex.id]: choice.id }));
+                            setGurenExplanations((prev) => {
+                              if (!(ex.id in prev)) return prev;
+                              const next = { ...prev };
+                              delete next[ex.id];
+                              return next;
+                            });
                             void submitExerciseAnswer(ex.id, choice.id, "qaCompleted");
                           }}
                           className={`flex min-h-[44px] w-full items-center justify-between rounded-md border px-3.5 py-2 text-left text-sm font-medium ${
@@ -1595,9 +1703,84 @@ export function LessonPlayerClient({
                     <p className="mt-2 text-xs text-[var(--danger)]">{state.error}</p>
                   )}
                   {state?.explanation && (
-                    <p className="mt-3 rounded-md bg-[var(--surface-muted)] p-3 text-xs text-[var(--text)]">
-                      {state.explanation}
-                    </p>
+                    <div className="mt-3 space-y-2 rounded-md bg-[var(--surface-muted)] p-3 text-xs text-[var(--text)]">
+                      <p>{state.explanation}</p>
+                      {state.correct === false && chosen && (
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            disabled={gurenExplanations[ex.id]?.loading}
+                            onClick={async () => {
+                              setGurenExplanations((prev) => ({
+                                ...prev,
+                                [ex.id]: { loading: true },
+                              }));
+                              try {
+                                const res = await fetch("/api/lessons/explain", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({
+                                    exerciseId: ex.id,
+                                    selectedChoiceId: chosen,
+                                  }),
+                                });
+                                const data = (await res.json()) as {
+                                  explanation?: string;
+                                  error?: string;
+                                };
+                                if (!res.ok || !data.explanation) {
+                                  setGurenExplanations((prev) => ({
+                                    ...prev,
+                                    [ex.id]: {
+                                      loading: false,
+                                      error: data.error ?? "Guren could not explain right now.",
+                                    },
+                                  }));
+                                  return;
+                                }
+                                setGurenExplanations((prev) => ({
+                                  ...prev,
+                                  [ex.id]: { loading: false, text: data.explanation },
+                                }));
+                              } catch {
+                                setGurenExplanations((prev) => ({
+                                  ...prev,
+                                  [ex.id]: {
+                                    loading: false,
+                                    error: "Network error contacting Guren.",
+                                  },
+                                }));
+                              }
+                            }}
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--primary)] hover:border-[var(--primary)] disabled:opacity-60"
+                          >
+                            <GurenEmblem
+                              size="xs"
+                              state={gurenExplanations[ex.id]?.loading ? "thinking" : "idle"}
+                            />
+                            <span>
+                              {gurenExplanations[ex.id]?.loading
+                                ? "Asking Guren..."
+                                : "Ask Guren why"}
+                            </span>
+                          </button>
+                          {gurenExplanations[ex.id]?.error && (
+                            <p role="alert" className="mt-1.5 text-[var(--danger)]">
+                              {gurenExplanations[ex.id]?.error}
+                            </p>
+                          )}
+                          {gurenExplanations[ex.id]?.text && (
+                            <div
+                              role="status"
+                              className="mt-2 rounded border border-[var(--primary)]/20 bg-[var(--surface)] p-2.5 text-[var(--text)] animate-step-in"
+                            >
+                              <strong className="text-[var(--primary)]">Guren: </strong>
+                              {gurenExplanations[ex.id]?.text}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               );
@@ -1606,8 +1789,11 @@ export function LessonPlayerClient({
 
           <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="inline-flex items-center gap-1.5 text-base font-bold text-[var(--text)]">
-                <Sparkles className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+              <h2 className="inline-flex items-center gap-2 text-base font-bold text-[var(--text)]">
+                <GurenEmblem
+                  size="sm"
+                  state={roleplayLoading ? "thinking" : "idle"}
+                />
                 <span>Guren - Roleplay Practice (Day 1-{lesson.dayNumber} Scope)</span>
               </h2>
               <span className="rounded bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--primary)]">

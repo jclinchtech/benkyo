@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Eraser, PenLine } from "lucide-react";
+import { GurenEmblem } from "@/components/GurenEmblem";
+import { getStrokeCoachCue } from "@/lib/ai/guren-coach";
 
 interface StrokeCanvasProps {
   character: string;
@@ -10,12 +12,14 @@ interface StrokeCanvasProps {
 }
 
 /**
- * Interactive pointer/touch HTML5 stroke practice pad with ghost guide character.
+ * Interactive pointer/touch HTML5 stroke practice pad with ghost guide character
+ * and automatic Guren stroke-order hints after 2+ consecutive clears.
  */
 export function StrokeCanvas({ character, romaji, strokeCount }: StrokeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const [strokesDrawn, setStrokesDrawn] = useState(0);
+  const [clearCount, setClearCount] = useState(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -24,6 +28,7 @@ export function StrokeCanvas({ character, romaji, strokeCount }: StrokeCanvasPro
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     setStrokesDrawn(0);
+    setClearCount(0);
   }, [character]);
 
   function getCoords(event: React.PointerEvent<HTMLCanvasElement>) {
@@ -72,7 +77,10 @@ export function StrokeCanvas({ character, romaji, strokeCount }: StrokeCanvasPro
     if (!canvas || !ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     setStrokesDrawn(0);
+    setClearCount((prev) => prev + 1);
   }
+
+  const strokeCue = clearCount >= 2 ? getStrokeCoachCue(character, strokeCount) : null;
 
   return (
     <div className="space-y-2 rounded-md border border-[var(--border)] bg-[var(--bg)] p-3">
@@ -129,6 +137,21 @@ export function StrokeCanvas({ character, romaji, strokeCount }: StrokeCanvasPro
           <span>Clear Pad</span>
         </button>
       </div>
+
+      {strokeCue && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-md border border-[var(--primary)]/25 bg-[var(--surface)] p-2.5 text-xs animate-step-in"
+        >
+          <GurenEmblem size="xs" state="idle" className="mt-0.5" />
+          <div>
+            <p className="font-semibold text-[var(--primary)]">
+              Guren Stroke Tip ({strokeCue.startQuadrant} start)
+            </p>
+            <p className="mt-0.5 text-[var(--text-muted)]">{strokeCue.tip}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

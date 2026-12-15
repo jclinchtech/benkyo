@@ -122,7 +122,7 @@ export async function resolveSignedVisitorId(): Promise<{
  */
 export async function enforceGuestRateLimit(params: {
   request: Request;
-  scope: "voice" | "rp" | "funnel" | "tts" | "suggest";
+  scope: "voice" | "rp" | "funnel" | "tts" | "suggest" | "explain";
   visitorHash: string;
   isNewVisitor: boolean;
   cookieLimit: number;

@@ -1,16 +1,23 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, Headphones, Languages } from "lucide-react";
+import { GurenEmblem } from "@/components/GurenEmblem";
 import { BenkyoLogoMark } from "@/components/WashiIllustrations";
 import { getActiveUserSession } from "@/lib/auth/session";
+import { buildHomeJsonLd } from "@/lib/seo/site";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const session = await getActiveUserSession();
   const destination = session?.hasCompletedOnboarding ? `/learn/${session.placementDay ?? 1}` : "/learn/1";
+  const jsonLd = buildHomeJsonLd();
 
   return (
     <div className="public-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <section className="public-hero">
         <div className="public-hero-inner">
           <div className="public-hero-copy">
@@ -36,6 +43,39 @@ export default async function HomePage() {
         <div><h2>Start with a hello.</h2><p>Try your first lessons and see how BENKYO fits your routine.</p><Link href="/learn/1" className="public-text-link">Try a free lesson <ArrowRight size={18} aria-hidden="true" /></Link></div>
       </section>
 
+      <section id="guren-ai" className="public-section public-guren">
+        <div>
+          <h2>Meet Guren, your daily study guide.</h2>
+          <p>
+            Unlike open-ended chatbots that throw unfamiliar kanji at beginners, Guren stays strictly
+            inside the exact words, kana, and polite Japanese patterns unlocked up to your current day.
+          </p>
+          <Link href="/about" className="public-text-link">
+            See how Guren teaches <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="public-guren-card">
+          <div className="public-guren-head">
+            <GurenEmblem size="lg" state="idle" label="Guren AI crimson lotus emblem" />
+            <div>
+              <strong>Guren AI (紅蓮)</strong>
+              <span>Guided voice warmth, script hints, and Day 1-N roleplay</span>
+            </div>
+          </div>
+          <div className="public-guren-pillars">
+            <div>
+              <strong>01 Listening &amp; Voice Coaching:</strong> Gentle pronunciation and rhythm cues as you shadow phrases.
+            </div>
+            <div>
+              <strong>02 Script &amp; Typing Support:</strong> Hiragana, Katakana, and everyday Kanji hints matched to your lesson.
+            </div>
+            <div>
+              <strong>03 Bounded Roleplay:</strong> Speak or type real polite responses with instant English coaching notes.
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="public-section public-path">
         <div><h2>A path worth following.</h2><p>Explore the 60-day programme, from the basics to practical conversations.</p></div>
         <Link href="/learn" className="public-outline-button">Explore the study path <ArrowRight size={18} aria-hidden="true" /></Link>
@@ -45,7 +85,13 @@ export default async function HomePage() {
           <BenkyoLogoMark className="h-8 w-8 shrink-0" />
           <span>BENKYO <em>Shimatsu</em></span>
         </span>
-        <div><Link href="/suggestions">Suggestion box</Link><Link href="/auth">Sign in</Link></div>
+        <div>
+          <Link href="/about">About</Link>
+          <Link href="/contact">Contact</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/suggestions">Suggestion box</Link>
+          <Link href="/auth">Sign in</Link>
+        </div>
       </footer>
     </div>
   );

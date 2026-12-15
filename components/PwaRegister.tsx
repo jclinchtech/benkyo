@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { LessonReminderScheduler } from "@/components/LessonReminderScheduler";
 
-/** Registers the BENKYO Shimatsu PWA Service Worker cleanly when supported. */
+/** Registers the BENKYO Shimatsu PWA Service Worker cleanly and schedules daily reminders. */
 export function PwaRegister() {
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -11,5 +12,5 @@ export function PwaRegister() {
     });
   }, []);
 
-  return null;
+  return <LessonReminderScheduler />;
 }

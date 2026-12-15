@@ -1,0 +1,46 @@
+# BENKYO Shimatsu - Extended AI Reference (`llms-full.txt`)
+
+Canonical URL: https://benkyo.jclinchtech.com
+Operator: Jclinch Technologies LTD (Lagos, Nigeria) - https://jclinchtech.com
+Support & Privacy Email: info@jclinchtech.com
+
+## Product Positioning & Target Learners
+
+BENKYO Shimatsu is a 60-day structured Japanese beginner Learning Management System (LMS) designed for adult self-learners, students, tech professionals, and anime/culture enthusiasts who want calm, sequenced daily progress in 15 to 20 minutes per day.
+
+Unlike gamified streak apps that prioritize passive matching or postpone reading script until late stages, BENKYO Shimatsu unifies listening, speaking, writing, and grammar into a mandatory 3-step daily lesson flow.
+
+## Sequential Daily Learning Model
+
+Every lesson day enforces three sequential steps before unlocking the next curriculum day:
+1. **Step 1 - Listen & Speak:** Clear Japanese audio playback paired with dialogue comprehension and voice shadowing (with an accessible non-microphone typed fallback).
+2. **Step 2 - Read & Write:** Parallel Japanese script instruction (Hiragana Days 1-14, Katakana Days 15-24, Core Survival Kanji Days 25-60), guided `StrokeCanvas` drawing, and English-to-Hiragana keyboard typing practice.
+3. **Step 3 - Practice with Guren:** Quick understanding check quiz (with answer keys isolated server-side) followed by interactive roleplay with **Guren AI**.
+
+## 12 Curriculum Modules (Days 1-60)
+
+- Module 1 (Days 1-6): First Contact - Greetings and self-introduction
+- Module 2 (Days 7-10): People & Objects - Identify people, objects, and ownership
+- Module 3 (Days 11-15): Places & Directions - Locate places and ask directions
+- Module 4 (Days 16-20): Everyday Routine - Time, work, meals, and drinks
+- Module 5 (Days 21-26): Shopping & Preferences - Ask prices and express preferences
+- Module 6 (Days 27-30): Past & Future - Talk about yesterday and tomorrow
+- Module 7 (Days 31-36): Social Conversation - Invitations, ability, and habits
+- Module 8 (Days 37-40): Description - Adjectives, weather, and comparisons
+- Module 9 (Days 41-45): Travel - Transport, tickets, and hotel check-in
+- Module 10 (Days 46-50): Food & Service - Restaurant orders and polite repair phrases
+- Module 11 (Days 51-56): Connected Speech - Reasons, te-form sequences, and comparisons
+- Module 12 (Days 57-60): Script Fluency & Exam - Mixed kana fluency and final interview
+
+## Access Tiers & Launch Window Policy
+
+- **Guest Trial (No Sign-Up):** Days 1 and 2, starter Kana Lab characters, and a 3-turn Guren AI guest preview are open immediately.
+- **Launch Window (Account Creation Free):** Creating a free account currently unlocks all 60 daily lessons, full Kana & Survival Kanji Lab, unlimited Smart Memory Review (`ts-fsrs` spaced repetition), and Guren AI practice during the initial launch period (`paywallEnabled = false` controlled server-side).
+- **Future Standard Pricing Currency:** NGN-first billing infrastructure via server-verified Paystack and Flutterwave webhooks when post-launch tiers are activated.
+
+## Privacy, Security & Accessibility Posture
+
+- Answer keys are stored separately from public lesson views and evaluated server-side.
+- Learner audio uploads require explicit microphone consent, use short-lived signed object-storage URLs, validate MIME/size limits, and expire automatically under retention policies.
+- Every spoken exercise offers a keyboard/text alternative for accessibility and noisy environments.
+- Zero purple branding; uses warm washi-paper surfaces, sumi charcoal typography, indigo-slate structure, and vermilion accents with automatic `prefers-reduced-motion` support.

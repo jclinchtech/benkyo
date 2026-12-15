@@ -3,6 +3,15 @@ import { JetBrains_Mono, Newsreader, Noto_Sans_JP, Plus_Jakarta_Sans } from "nex
 import { AppShell } from "@/components/AppShell";
 import { PwaRegister } from "@/components/PwaRegister";
 import { getActiveUserSession } from "@/lib/auth/session";
+import {
+  BRAND_NAME,
+  CORE_KEYWORDS,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  ORG_LEGAL_NAME,
+  SITE_URL,
+  buildAbsoluteUrl,
+} from "@/lib/seo/site";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -32,9 +41,52 @@ const jetBrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BENKYO Shimatsu - 60-Day Japanese Beginner LMS",
-  description:
-    "Structured 60-day Japanese beginner LMS combining voice, parallel kana/kanji script training, bounded AI roleplay Q&A, and FSRS spaced repetition.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${BRAND_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  keywords: CORE_KEYWORDS,
+  authors: [{ name: ORG_LEGAL_NAME, url: "https://jclinchtech.com" }],
+  creator: ORG_LEGAL_NAME,
+  publisher: ORG_LEGAL_NAME,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: BRAND_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    locale: "en_US",
+    images: [
+      {
+        url: buildAbsoluteUrl("/opengraph-image"),
+        width: 1200,
+        height: 630,
+        alt: "BENKYO Shimatsu - 60-Day Beginner Japanese Learning App & Guren AI",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [buildAbsoluteUrl("/opengraph-image")],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
     icon: "/images/benkyo-sun-mark.png",
     apple: "/images/benkyo-sun-mark.png",

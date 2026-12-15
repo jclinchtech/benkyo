@@ -34,6 +34,14 @@
 .public-preview p span { display:block; }
 .public-text-link { color:#a73522; display:inline-flex; gap:10px; align-items:center; margin-top:24px; font-weight:700; }
 .public-path { display:flex; align-items:end; justify-content:space-between; gap:30px; border-top:1px solid #ddd4c8; }
+.public-guren { display:grid; grid-template-columns:1fr 1.25fr; gap:8%; align-items:center; border-top:1px solid #ddd4c8; }
+.public-guren-card { background:#ece4d8; border-radius:16px; padding:34px; display:flex; flex-direction:column; gap:20px; border:1px solid #ddd4c8; }
+.public-guren-head { display:flex; align-items:center; gap:16px; }
+.public-guren-head strong { display:block; font-size:1.1rem; color:#141e25; }
+.public-guren-head span { display:block; font-size:.85rem; color:#505c65; }
+.public-guren-pillars { display:grid; gap:12px; }
+.public-guren-pillars div { background:#faf8f4; border:1px solid #e4ddd0; border-radius:10px; padding:12px 15px; font-size:.9rem; color:#17212b; }
+.public-guren-pillars strong { color:#1e3a5f; }
 .public-outline-button { display:inline-flex; align-items:center; gap:14px; border:1px solid #26343d; border-radius:8px; padding:15px 20px; font-weight:700; white-space:nowrap; }
 .public-footer { background:#141e25; color:#fff9f0; padding:35px 5%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; font-family:var(--font-serif),serif; font-size:20px; }
 .public-footer-brand { display:inline-flex; align-items:center; gap:10px; }
@@ -86,6 +94,8 @@
   .method-list { grid-template-columns:1fr; gap:25px; }
   .method-list svg { margin-bottom:10px; }
   .public-preview { grid-template-columns:1fr; gap:35px; }
+  .public-guren { grid-template-columns:1fr; gap:32px; }
+  .public-guren-card { padding:24px; }
   .public-path { display:block; }
   .public-outline-button { margin-top:25px; }
   .lesson-heading { padding-top:10px; }
@@ -227,5 +237,111 @@ body {
 
   .animate-danger-shake {
     animation: none;
+  }
+}
+
+@keyframes gurenArcDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes gurenEmberBreathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.94;
+  }
+  50% {
+    transform: scale(1.055);
+    opacity: 1;
+  }
+}
+
+@keyframes gurenRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gurenEmberFloat {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 1;
+  }
+}
+
+.guren-arc-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: gurenArcDraw 900ms var(--ease-out) both;
+}
+
+.guren-core-flame,
+.guren-core-spark {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.guren-ring-idle {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+}
+
+.guren-ring-active {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  animation: gurenRingSpin 5s linear infinite;
+}
+
+.guren-ember-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.guren-state-idle .guren-core-flame,
+.guren-state-idle .guren-core-spark {
+  animation: gurenEmberBreathe 2.2s ease-in-out 1 both;
+}
+
+.guren-state-listening .guren-core-flame,
+.guren-state-listening .guren-core-spark,
+.guren-state-thinking .guren-core-flame,
+.guren-state-thinking .guren-core-spark {
+  animation: gurenEmberBreathe 2.2s ease-in-out infinite;
+}
+
+.guren-state-listening .guren-ember-dot,
+.guren-state-thinking .guren-ember-dot,
+.guren-state-speaking .guren-ember-dot {
+  animation: gurenEmberFloat 1.4s ease-in-out infinite;
+}
+
+.guren-state-speaking .guren-core-flame,
+.guren-state-speaking .guren-core-spark {
+  animation: gurenEmberBreathe 1.1s ease-in-out infinite;
+}
+
+.guren-state-thinking .guren-ember-dot {
+  animation-duration: 0.95s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guren-arc-draw,
+  .guren-core-flame,
+  .guren-core-spark,
+  .guren-ring-idle,
+  .guren-ring-active,
+  .guren-ember-dot {
+    animation: none !important;
   }
 }

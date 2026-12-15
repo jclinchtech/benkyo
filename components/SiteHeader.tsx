@@ -10,6 +10,7 @@ import {
   Menu,
   MessageSquarePlus,
   Repeat,
+  Settings,
   UserCheck,
 } from "lucide-react";
 import { BenkyoLogoMark } from "@/components/WashiIllustrations";
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { href: "/kana", label: "Kana Lab", icon: Grid3X3 },
   { href: "/review", label: "Review", icon: Repeat },
   { href: "/suggestions", label: "Suggestions", icon: MessageSquarePlus },
+  { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 interface SiteHeaderProps {

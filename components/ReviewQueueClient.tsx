@@ -10,7 +10,9 @@ import {
   RotateCcw,
   Volume2,
 } from "lucide-react";
+import { GurenEmblem } from "@/components/GurenEmblem";
 import type { ReviewCardView } from "@/db/queries";
+import { buildPreRecallReviewHint } from "@/lib/ai/guren-coach";
 import { playJapaneseAudio } from "@/lib/audio/play-japanese";
 import {
   formatFsrsIntervalLabel,
@@ -42,6 +44,7 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
   const [cards, setCards] = useState<ReviewCardView[]>(initialCards);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [hintUsed, setHintUsed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reviewedCount, setReviewedCount] = useState(0);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -103,6 +106,7 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
 
       setReviewedCount((prev) => prev + 1);
       setRevealed(false);
+      setHintUsed(false);
       setCurrentIndex((prev) => prev + 1);
     } catch {
       setStatusNotice("Network error saving review.");
@@ -144,6 +148,7 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
               setCurrentIndex(0);
               setReviewedCount(0);
               setRevealed(false);
+              setHintUsed(false);
             }}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--text)] btn-tactile"
           >
@@ -244,14 +249,50 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
         </div>
 
         {!revealed ? (
-          <button
-            type="button"
-            onClick={() => setRevealed(true)}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white btn-tactile"
-          >
-            <Eye className="h-4 w-4" aria-hidden="true" />
-            <span>Show Reading & Meaning</span>
-          </button>
+          <div className="space-y-3">
+            {hintUsed && (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 rounded-lg border border-[var(--primary)]/25 bg-[var(--surface-muted)] p-3 text-xs animate-step-in"
+              >
+                <GurenEmblem size="xs" state="speaking" className="mt-0.5" />
+                <div>
+                  <span className="block font-semibold text-[var(--primary)]">
+                    Guren Recall Clue
+                  </span>
+                  <span className="text-[var(--text)]">
+                    {buildPreRecallReviewHint({
+                      frontJapanese: currentCard.frontJapanese,
+                      frontKana: currentCard.frontKana,
+                      frontRomaji: currentCard.frontRomaji,
+                      skillAxis: currentCard.skillAxis,
+                    })}
+                  </span>
+                </div>
+              </div>
+            )}
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => {
+                  setHintUsed(true);
+                  void playJapaneseAudio(currentCard.frontJapanese, { rate: 0.8 });
+                }}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2.5 text-sm font-semibold text-[var(--primary)] hover:border-[var(--primary)] btn-tactile"
+              >
+                <GurenEmblem size="xs" state="idle" />
+                <span>{hintUsed ? "Replay Guren Hint" : "Guren Hint"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRevealed(true)}
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white btn-tactile"
+              >
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                <span>Show Reading &amp; Meaning</span>
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {RATINGS.map((item) => (

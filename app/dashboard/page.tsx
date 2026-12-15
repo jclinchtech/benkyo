@@ -12,11 +12,13 @@ import {
   Unlock,
 } from "lucide-react";
 import { getDb, schema } from "@/db";
+import { GurenEmblem } from "@/components/GurenEmblem";
 import {
   getBillingPolicy,
   getReviewQueueForSession,
   getUserLessonProgressList,
 } from "@/db/queries";
+import { buildDashboardPacingNudge } from "@/lib/ai/guren-coach";
 import { getActiveUserSession } from "@/lib/auth/session";
 import { canAccessLearningDay } from "@/lib/learning-access";
 
@@ -73,6 +75,12 @@ export default async function DashboardPage() {
               >
                 Explore Kana Lab (Days 1-2)
               </Link>
+              <Link
+                href="/settings#notifications"
+                className="text-sm font-semibold text-[var(--primary)] hover:underline"
+              >
+                Daily 10:00 AM Reminder
+              </Link>
             </div>
           </div>
         </section>
@@ -115,6 +123,18 @@ export default async function DashboardPage() {
   );
 
   const accessLabel = "Free access to Days 1-60";
+  const lastStudiedAt = reviewQueue.cards.reduce<Date | null>((latest, card) => {
+    if (!card.lastReviewedAt) return latest;
+    const candidate = new Date(card.lastReviewedAt);
+    return !latest || candidate > latest ? candidate : latest;
+  }, null);
+  const gurenNudge = buildDashboardPacingNudge({
+    dueCount,
+    completedCount,
+    nextSuggestedDay,
+    dailyMinutesTarget: onboarding?.dailyMinutesTarget ?? 15,
+    lastStudiedAt,
+  });
 
   return (
     <div className="space-y-6">
@@ -170,7 +190,40 @@ export default async function DashboardPage() {
               <Repeat className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
               <span>Review Due ({dueCount})</span>
             </Link>
+            <Link
+              href="/settings#notifications"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] hover:border-[var(--primary)] btn-tactile"
+            >
+              <span>Daily 10:00 AM Reminder</span>
+            </Link>
           </div>
+        </div>
+      </section>
+
+      {/* Guren Platform AI Briefing */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/70 p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3.5">
+            <GurenEmblem size="md" state="idle" label="Guren AI daily briefing" />
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-bold uppercase tracking-wide text-[var(--primary)]">
+                  Guren Study Guide - Day {nextSuggestedDay} Focus
+                </p>
+                <span className="rounded-full bg-[var(--accent)]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                  {gurenNudge.badge}
+                </span>
+              </div>
+              <p className="text-sm font-medium text-[var(--text)]">{gurenNudge.headline}</p>
+            </div>
+          </div>
+          <Link
+            href={gurenNudge.actionHref}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:border-[var(--primary)] btn-tactile"
+          >
+            <span>{gurenNudge.actionLabel}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
