@@ -4,6 +4,7 @@ import { buildDailyReminderPayload } from "@/lib/notifications/lesson-reminder";
 import {
   buildProgressShareText,
   buildReviewCardShareText,
+  buildSocialShareTargets,
   DEFAULT_SHARE_PROMPT_SETTINGS,
   shouldShowSharePrompt,
 } from "@/lib/share/progress-share";
@@ -125,5 +126,21 @@ describe("Resume destination, active-day notifications, and progress sharing", (
     });
     expect(cardShare.text).toContain("はじめまして");
     expect(cardShare.text).toContain("Nice to meet you");
+
+    const targets = buildSocialShareTargets(cardShare);
+    const ids = targets.map((t) => t.id);
+    expect(ids).toEqual([
+      "tiktok",
+      "instagram",
+      "whatsapp",
+      "x",
+      "facebook",
+      "linkedin",
+      "telegram",
+    ]);
+    expect(targets.find((t) => t.id === "tiktok")?.url).toContain("tiktok.com");
+    expect(targets.find((t) => t.id === "whatsapp")?.url).toContain(
+      encodeURIComponent(cardShare.text)
+    );
   });
 });

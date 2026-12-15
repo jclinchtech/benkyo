@@ -64,8 +64,8 @@ export function KanaLabClient({ items, isGuest = false }: KanaLabClientProps) {
           </div>
         )}
         <p className="mt-1 text-sm text-[var(--text-muted)]">
-          Hiragana (Days 1-14), Katakana (Days 15-24), and Core Survival Kanji (Days 25-60) synced
-          from Neon PostgreSQL ({items.length} characters).
+          Hiragana (Days 1-14), Katakana (Days 15-24), and Core Survival Kanji (Days 25-60) across{" "}
+          {items.length} study characters.
         </p>
       </section>
 

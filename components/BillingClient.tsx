@@ -205,11 +205,11 @@ export function BillingClient({
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
         <div>
           <p className="font-semibold text-[var(--text)]">
-            Server-Authoritative NGN Pricing & Launch Feature Flag
+            Verified Course Pricing &amp; Access
           </p>
           <p className="mt-0.5">
-            Prices and launch-access settings are fetched strictly from Neon PostgreSQL
-            (`full_course_60d`, {ngnDisplay}).
+            Course pricing and access rules are verified securely by BENKYO on the server (
+            {ngnDisplay}).
           </p>
         </div>
       </section>

@@ -146,3 +146,76 @@ export function buildReviewCardShareText(input: {
     url: SHARE_URL,
   };
 }
+
+export type SocialPlatformId =
+  | "tiktok"
+  | "instagram"
+  | "whatsapp"
+  | "x"
+  | "facebook"
+  | "linkedin"
+  | "telegram";
+
+export interface SocialPlatformTarget {
+  id: SocialPlatformId;
+  label: string;
+  url: string;
+  captionAutoCopied: boolean;
+}
+
+/**
+ * Build share links across major social platforms paired with caption text + card PNG download.
+ */
+export function buildSocialShareTargets(shareData: {
+  title: string;
+  text: string;
+  url: string;
+}): SocialPlatformTarget[] {
+  const encodedText = encodeURIComponent(shareData.text);
+  const encodedUrl = encodeURIComponent(shareData.url);
+
+  return [
+    {
+      id: "tiktok",
+      label: "TikTok",
+      url: "https://www.tiktok.com/upload",
+      captionAutoCopied: true,
+    },
+    {
+      id: "instagram",
+      label: "Instagram",
+      url: "https://www.instagram.com/",
+      captionAutoCopied: true,
+    },
+    {
+      id: "whatsapp",
+      label: "WhatsApp",
+      url: `https://wa.me/?text=${encodedText}`,
+      captionAutoCopied: true,
+    },
+    {
+      id: "x",
+      label: "X",
+      url: `https://twitter.com/intent/tweet?text=${encodedText}`,
+      captionAutoCopied: true,
+    },
+    {
+      id: "facebook",
+      label: "Facebook",
+      url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`,
+      captionAutoCopied: true,
+    },
+    {
+      id: "linkedin",
+      label: "LinkedIn",
+      url: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+      captionAutoCopied: true,
+    },
+    {
+      id: "telegram",
+      label: "Telegram",
+      url: `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`,
+      captionAutoCopied: true,
+    },
+  ];
+}

@@ -587,7 +587,7 @@ export function LessonPlayerClient({
         }),
       });
       if (response.ok) {
-        setProgressNotice("Progress saved to your Neon learner record.");
+        setProgressNotice("Progress saved to your study profile.");
       }
     } catch {
       setProgressNotice("Saved locally; unable to reach server right now.");
