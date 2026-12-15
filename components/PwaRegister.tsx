@@ -3,8 +3,12 @@
 import { useEffect } from "react";
 import { LessonReminderScheduler } from "@/components/LessonReminderScheduler";
 
+interface PwaRegisterProps {
+  activeLesson?: { dayNumber: number; title: string } | null;
+}
+
 /** Registers the BENKYO Shimatsu PWA Service Worker cleanly and schedules daily reminders. */
-export function PwaRegister() {
+export function PwaRegister({ activeLesson = null }: PwaRegisterProps) {
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js").catch(() => {
@@ -12,5 +16,5 @@ export function PwaRegister() {
     });
   }, []);
 
-  return <LessonReminderScheduler />;
+  return <LessonReminderScheduler activeLesson={activeLesson} />;
 }

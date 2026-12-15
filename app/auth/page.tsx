@@ -1,4 +1,5 @@
 import { AuthPanelClient } from "@/components/AuthPanelClient";
+import { resolveUserResumeLesson } from "@/db/queries";
 import { getActiveUserSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +16,21 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
   const parsedPreview = previewDay ? Number.parseInt(previewDay, 10) : NaN;
   const validPreviewDay = parsedPreview === 1 || parsedPreview === 2 ? parsedPreview : null;
 
+  let resumeDay = session?.placementDay ?? 1;
+  if (session?.accountStatus === "active") {
+    try {
+      const resume = await resolveUserResumeLesson(session.userId, session.placementDay ?? 1);
+      resumeDay = resume.dayNumber;
+    } catch {
+      resumeDay = session.placementDay ?? 1;
+    }
+  }
+
   return (
     <div className="py-2 sm:py-6">
       <AuthPanelClient
-        nextPath={next ?? "/dashboard"}
+        nextPath={next ?? `/learn/${resumeDay}`}
+        hasExplicitNext={Boolean(next)}
         initialMode={mode === "signup" ? "signup" : "signin"}
         previewDay={validPreviewDay}
         currentUser={
@@ -30,6 +42,7 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
                 accountStatus: session.accountStatus,
                 hasCompletedOnboarding: session.hasCompletedOnboarding,
                 placementDay: session.placementDay,
+                resumeDay,
               }
             : null
         }

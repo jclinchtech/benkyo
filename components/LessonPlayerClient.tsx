@@ -21,7 +21,12 @@ import {
   Volume2,
 } from "lucide-react";
 import { GurenEmblem } from "@/components/GurenEmblem";
+import {
+  ShareProgressButton,
+  SharePromptBanner,
+} from "@/components/ShareProgressModal";
 import { StrokeCanvas } from "@/components/StrokeCanvas";
+import { TimedFeedbackBanner } from "@/components/TimedFeedbackBanner";
 import type { FullLessonView, LessonQaThreadView } from "@/db/queries";
 import { buildPhonemeCoachChips } from "@/lib/ai/guren-coach";
 import { playJapaneseAudio, stopJapaneseAudio } from "@/lib/audio/play-japanese";
@@ -215,9 +220,9 @@ export function LessonPlayerClient({
     if (progress.exitCheckPassed) {
       markLessonCompletedToday(lesson.dayNumber);
     } else {
-      updateReminderTargetDay(lesson.dayNumber);
+      updateReminderTargetDay(lesson.dayNumber, lesson.title);
     }
-  }, [lesson.dayNumber, progress.exitCheckPassed]);
+  }, [lesson.dayNumber, lesson.title, progress.exitCheckPassed]);
 
   // Phase 1 Bounded AI Roleplay State
   const [roleplaySessionId, setRoleplaySessionId] = useState<string | null>(null);
@@ -878,9 +883,6 @@ export function LessonPlayerClient({
                 <span>{stage.label}: {stage.done ? "Done" : "Not yet"}</span>
               </span>
             ))}
-            {progressNotice && (
-              <span className="text-[11px] text-[var(--text-muted)]">{progressNotice}</span>
-            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -1022,15 +1024,17 @@ export function LessonPlayerClient({
         })}
       </nav>
 
-      {stepLockMessage && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="rounded-md border border-[var(--accent)]/35 bg-[var(--accent)]/10 px-3.5 py-2 text-xs font-medium text-[var(--text)]"
-        >
-          {stepLockMessage}
-        </p>
-      )}
+      <TimedFeedbackBanner
+        variant="info"
+        message={progressNotice}
+        onDismiss={() => setProgressNotice(null)}
+      />
+
+      <TimedFeedbackBanner
+        variant="error"
+        message={stepLockMessage}
+        onDismiss={() => setStepLockMessage(null)}
+      />
 
       {/* Step 1: Listen (Voice, Vocabulary & Model Dialogue) */}
       {activeStep === "voice" && (
@@ -1097,11 +1101,12 @@ export function LessonPlayerClient({
                   </span>
                 </div>
               )}
-              {audioNotice && (
-                <p role="status" className="mt-2 text-xs text-[var(--danger)]">
-                  {audioNotice}
-                </p>
-              )}
+              <TimedFeedbackBanner
+                variant="error"
+                message={audioNotice}
+                onDismiss={() => setAudioNotice(null)}
+                className="mt-2"
+              />
               <p className="mt-4 font-jp text-2xl font-bold text-[var(--text)]">
                 {lesson.corePattern.japanese}
               </p>
@@ -1235,15 +1240,14 @@ export function LessonPlayerClient({
                     <span>Uploading & scoring pronunciation...</span>
                   </p>
                 )}
-                {voiceFeedback?.error && (
-                  <div
-                    role="alert"
-                    className="mt-2 flex items-start gap-2 rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-2.5 text-xs font-medium text-[var(--danger)]"
-                  >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{voiceFeedback.error}</span>
-                  </div>
-                )}
+                <TimedFeedbackBanner
+                  variant="error"
+                  message={voiceFeedback?.error}
+                  onDismiss={() =>
+                    setVoiceFeedback((prev) => (prev ? { ...prev, error: undefined } : null))
+                  }
+                  className="mt-2"
+                />
                 {voiceFeedback?.summary && (
                   <div className="mt-2 rounded-md border border-[var(--success)]/30 bg-[var(--success)]/10 p-2.5 text-xs text-[var(--text)]">
                     <p>{voiceFeedback.summary}</p>
@@ -1937,9 +1941,12 @@ export function LessonPlayerClient({
               </div>
             )}
 
-            {roleplayError && !guestLimitReached && (
-              <p className="mt-2 text-xs text-[var(--danger)]">{roleplayError}</p>
-            )}
+            <TimedFeedbackBanner
+              variant="error"
+              message={!guestLimitReached ? roleplayError : null}
+              onDismiss={() => setRoleplayError(null)}
+              className="mt-2"
+            />
           </section>
 
           {/* Lesson-Anchored Q&A & FAQs */}
@@ -2036,7 +2043,11 @@ export function LessonPlayerClient({
                     className="min-h-[42px] rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--text)] sm:col-span-2"
                   />
                 </div>
-                {qaError && <p className="text-xs text-[var(--danger)]">{qaError}</p>}
+                <TimedFeedbackBanner
+                  variant="error"
+                  message={qaError}
+                  onDismiss={() => setQaError(null)}
+                />
                 <button
                   type="submit"
                   disabled={qaSubmitting || qaTitle.trim().length < 3 || qaBody.trim().length < 5}
@@ -2075,6 +2086,14 @@ export function LessonPlayerClient({
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   <span>Day {lesson.dayNumber} Complete</span>
                 </span>
+                <ShareProgressButton
+                  target={{
+                    kind: "progress",
+                    completedCount: lesson.dayNumber,
+                    currentDay: Math.min(totalDays, lesson.dayNumber + 1),
+                    lessonTitle: lesson.title,
+                  }}
+                />
                 {!isSignedIn && lesson.dayNumber >= 2 ? (
                   <Link
                     href={`/auth?mode=signup&previewDay=${lesson.dayNumber}`}
@@ -2108,6 +2127,22 @@ export function LessonPlayerClient({
               </p>
             )}
           </div>
+
+          {progress.exitCheckPassed && (
+            <div className="lg:col-span-2">
+              <SharePromptBanner
+                promptKey={`lesson:day-${lesson.dayNumber}`}
+                headline={`Day ${lesson.dayNumber} complete!`}
+                subtext={`You finished "${lesson.title}". Share your milestone or save it for later.`}
+                target={{
+                  kind: "progress",
+                  completedCount: lesson.dayNumber,
+                  currentDay: Math.min(totalDays, lesson.dayNumber + 1),
+                  lessonTitle: lesson.title,
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

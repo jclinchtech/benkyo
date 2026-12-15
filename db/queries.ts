@@ -1,5 +1,7 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { pickResumeDayFromProgress, type UserResumeTarget } from "@/lib/curriculum/resume";
+import { getDayPreview } from "@/lib/curriculum/sample-lessons";
 
 export interface BillingPolicyView {
   paywallEnabled: boolean;
@@ -645,4 +647,40 @@ export async function getReviewQueueForSession(userId: string | null): Promise<{
       };
     }),
   };
+}
+
+/**
+ * Resolve the active learner's exact resume day & lesson title where they left off.
+ */
+export async function resolveUserResumeLesson(
+  userId: string,
+  placementDay = 1
+): Promise<UserResumeTarget> {
+  const safePlacement = Math.max(1, placementDay || 1);
+  if (!process.env.DATABASE_URL) {
+    return {
+      dayNumber: safePlacement,
+      title: getDayPreview(safePlacement)?.title ?? `Day ${safePlacement} Japanese Lesson`,
+      completedCount: 0,
+    };
+  }
+
+  const db = getDb();
+  const [progressRows, publishedLessons] = await Promise.all([
+    getUserLessonProgressList(userId),
+    db
+      .select({
+        dayNumber: schema.lessons.dayNumber,
+        title: schema.lessons.title,
+      })
+      .from(schema.lessons)
+      .where(eq(schema.lessons.publishStatus, "published"))
+      .orderBy(asc(schema.lessons.dayNumber)),
+  ]);
+
+  return pickResumeDayFromProgress({
+    placementDay: safePlacement,
+    progressRows,
+    publishedLessons,
+  });
 }

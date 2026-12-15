@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, Compass, LayoutDashboard, UserCheck } from "lucide-react";
 import { NotificationSettingsClient } from "@/components/NotificationSettingsClient";
+import { resolveUserResumeLesson } from "@/db/queries";
 import { getActiveUserSession } from "@/lib/auth/session";
+import { getDayPreview } from "@/lib/curriculum/sample-lessons";
 import { buildPageMetadata } from "@/lib/seo/site";
 
 export const dynamic = "force-dynamic";
@@ -9,14 +11,26 @@ export const dynamic = "force-dynamic";
 export const metadata = buildPageMetadata({
   title: "Settings & Daily Lesson Notifications",
   description:
-    "Manage your daily 10:00 AM browser study reminder and learning preferences on BENKYO Shimatsu.",
+    "Manage your daily 10:00 AM browser study reminder and share preferences on BENKYO Shimatsu.",
   path: "/settings",
   noIndex: true,
 });
 
 export default async function SettingsPage() {
   const session = await getActiveUserSession();
-  const initialDay = session?.placementDay ?? 1;
+  let initialDay = session?.placementDay ?? 1;
+  let initialLessonTitle =
+    getDayPreview(initialDay)?.title ?? "Greetings and First Encounters";
+
+  if (session?.accountStatus === "active") {
+    try {
+      const resume = await resolveUserResumeLesson(session.userId, session.placementDay ?? 1);
+      initialDay = resume.dayNumber;
+      initialLessonTitle = resume.title;
+    } catch {
+      // Keep placementDay preview fallback cleanly
+    }
+  }
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 py-2">
@@ -28,12 +42,16 @@ export default async function SettingsPage() {
           Manage your study workspace
         </h1>
         <p className="mt-2 text-sm text-[var(--text-muted)]">
-          Configure daily browser reminders to keep your Japanese study habit consistent, or adjust
-          your daily study pace.
+          Configure daily browser reminders to keep your Japanese study habit consistent, or manage
+          progress sharing preferences.
         </p>
       </section>
 
-      <NotificationSettingsClient initialDay={initialDay} />
+      <NotificationSettingsClient
+        initialDay={initialDay}
+        initialLessonTitle={initialLessonTitle}
+        isSignedIn={Boolean(session?.accountStatus === "active")}
+      />
 
       <section className="grid gap-4 md:grid-cols-3">
         <Link href="/onboarding" className="rounded-xl p-5 washi-card washi-interactive">

@@ -70,11 +70,12 @@
   .public-desktop-nav { display:none; }
   .public-header-cta { margin-left:auto; }
   .public-mobile-menu { display:block; position:relative; }
-  .public-mobile-menu summary,.workspace-mobile-menu summary { list-style:none; cursor:pointer; display:grid; place-items:center; width:44px; height:44px; border-radius:8px; }
-  .public-mobile-menu summary::-webkit-details-marker,.workspace-mobile-menu summary::-webkit-details-marker { display:none; }
-  .public-mobile-menu nav,.workspace-mobile-menu nav { position:absolute; top:50px; right:0; z-index:50; display:grid; gap:2px; min-width:210px; padding:10px; background:#17232b; border-radius:10px; box-shadow:0 12px 30px #0003; }
-  .public-mobile-menu nav a { padding:11px; font-size:14px; }
-  .workspace-header { position:sticky; width:100%; min-height:0; height:auto; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; z-index:40; }
+  .public-mobile-toggle,.workspace-mobile-toggle { cursor:pointer; display:grid; place-items:center; width:44px; height:44px; border-radius:8px; color:#fff9f0; background:transparent; border:1px solid rgba(255,249,240,0.18); }
+  .public-mobile-toggle:hover,.workspace-mobile-toggle:hover { background:#30404a; }
+  .public-mobile-nav,.workspace-mobile-nav { position:absolute; top:52px; right:0; z-index:60; display:grid; gap:4px; min-width:225px; padding:10px; background:#17232b; border:1px solid rgba(255,249,240,0.16); border-radius:12px; box-shadow:0 16px 36px rgba(0,0,0,0.34); color:#f9f4ec; }
+  .public-mobile-nav a { padding:11px 12px; font-size:14px; font-weight:600; color:#f9f4ec; border-radius:8px; }
+  .public-mobile-nav a:hover { background:#30404a; }
+  .workspace-header { position:sticky; top:0; width:100%; min-height:0; height:auto; overflow:visible; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; z-index:45; }
   .workspace-brand { padding:0; }
   .workspace-desktop-nav { display:none; }
   .workspace-mobile-menu { display:block; position:relative; }
@@ -210,6 +211,22 @@ body {
 
 .animate-danger-shake {
   animation: dangerVibrate 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes feedbackCountdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.feedback-countdown-bar {
+  transform-origin: left center;
+  animation-name: feedbackCountdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

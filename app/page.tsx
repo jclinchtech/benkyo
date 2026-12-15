@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Headphones, Languages } from "lucide-react";
 import { GurenEmblem } from "@/components/GurenEmblem";
 import { BenkyoLogoMark } from "@/components/WashiIllustrations";
+import { resolveUserResumeLesson } from "@/db/queries";
 import { getActiveUserSession } from "@/lib/auth/session";
 import { buildHomeJsonLd } from "@/lib/seo/site";
 
@@ -9,7 +10,16 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const session = await getActiveUserSession();
-  const destination = session?.hasCompletedOnboarding ? `/learn/${session.placementDay ?? 1}` : "/learn/1";
+  let resumeDay = session?.placementDay ?? 1;
+  if (session?.accountStatus === "active") {
+    try {
+      const resume = await resolveUserResumeLesson(session.userId, session.placementDay ?? 1);
+      resumeDay = resume.dayNumber;
+    } catch {
+      resumeDay = session.placementDay ?? 1;
+    }
+  }
+  const destination = session ? `/learn/${resumeDay}` : "/learn/1";
   const jsonLd = buildHomeJsonLd();
 
   return (
@@ -23,7 +33,7 @@ export default async function HomePage() {
           <div className="public-hero-copy">
             <h1>Learn Japanese,<br />day by day.</h1>
             <p>A simple, guided way to build your Japanese, one day at a time.</p>
-            <Link href={destination} className="public-button">{session?.hasCompletedOnboarding ? "Continue learning" : "Try a free lesson"} <ArrowRight size={20} aria-hidden="true" /></Link>
+            <Link href={destination} className="public-button">{session ? `Continue Day ${resumeDay}` : "Try a free lesson"} <ArrowRight size={20} aria-hidden="true" /></Link>
           </div>
           <div className="public-hero-image" role="img" aria-label="Illustration of a person studying Japanese" />
         </div>

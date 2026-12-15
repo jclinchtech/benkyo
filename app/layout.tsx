@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Newsreader, Noto_Sans_JP, Plus_Jakarta_Sans } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import { PwaRegister } from "@/components/PwaRegister";
+import { resolveUserResumeLesson } from "@/db/queries";
 import { getActiveUserSession } from "@/lib/auth/session";
 import {
   BRAND_NAME,
@@ -99,6 +100,15 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getActiveUserSession();
+  let activeLesson: { dayNumber: number; title: string } | null = null;
+  if (session?.accountStatus === "active") {
+    try {
+      const resume = await resolveUserResumeLesson(session.userId, session.placementDay ?? 1);
+      activeLesson = { dayNumber: resume.dayNumber, title: resume.title };
+    } catch {
+      activeLesson = null;
+    }
+  }
 
   return (
     <html
@@ -106,7 +116,7 @@ export default async function RootLayout({
       className={`${plusJakarta.variable} ${newsreader.variable} ${notoSansJp.variable} ${jetBrainsMono.variable}`}
     >
       <body className="min-h-screen antialiased selection:bg-[#1e3a5f] selection:text-white">
-        <PwaRegister />
+        <PwaRegister activeLesson={activeLesson} />
         <AppShell sessionSummary={session ? { name: session.name, role: session.role } : null}>
           {children}
         </AppShell>

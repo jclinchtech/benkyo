@@ -8,6 +8,7 @@ import {
   readLessonReminderSettings,
   REMINDER_CHANGED_EVENT,
   shouldTriggerDailyReminder,
+  syncSignedInResumeLesson,
   writeLessonReminderSettings,
 } from "@/lib/notifications/lesson-reminder";
 
@@ -65,7 +66,17 @@ export async function dispatchBrowserReminderNotification(payload: {
  * Background scheduler rendered once via PwaRegister. Checks on mount, on tab visibility/focus,
  * and via an exact timer + 60s safety heartbeat to trigger the user's daily lesson reminder.
  */
-export function LessonReminderScheduler() {
+export function LessonReminderScheduler({
+  activeLesson = null,
+}: {
+  activeLesson?: { dayNumber: number; title: string } | null;
+}) {
+  useEffect(() => {
+    if (activeLesson && activeLesson.dayNumber >= 1) {
+      syncSignedInResumeLesson(activeLesson.dayNumber, activeLesson.title);
+    }
+  }, [activeLesson]);
+
   useEffect(() => {
     if (typeof window === "undefined" || typeof Notification === "undefined") return;
 
@@ -86,7 +97,11 @@ export function LessonReminderScheduler() {
 
         const todayKey = getLocalDateKey();
         writeLessonReminderSettings({ lastNotifiedDate: todayKey });
-        const payload = buildDailyReminderPayload(settings.preferredDay);
+        const payload = buildDailyReminderPayload(
+          activeLesson?.dayNumber ?? settings.preferredDay,
+          new Date(),
+          activeLesson?.title ?? settings.preferredLessonTitle
+        );
         await dispatchBrowserReminderNotification(payload);
       } finally {
         inFlight = false;
@@ -130,7 +145,7 @@ export function LessonReminderScheduler() {
       window.removeEventListener(REMINDER_CHANGED_EVENT, handleRefresh);
       document.removeEventListener("visibilitychange", handleRefresh);
     };
-  }, []);
+  }, [activeLesson?.dayNumber, activeLesson?.title]);
 
   return null;
 }

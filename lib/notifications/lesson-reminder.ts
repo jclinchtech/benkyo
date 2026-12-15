@@ -13,6 +13,7 @@ export const lessonReminderSettingsSchema = z.object({
   onlyWhenIncomplete: z.boolean().default(true),
   quietWeekends: z.boolean().default(false),
   preferredDay: z.number().int().min(1).max(365).optional(),
+  preferredLessonTitle: z.string().max(160).optional(),
   lastNotifiedDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -33,6 +34,7 @@ export const DEFAULT_REMINDER_SETTINGS: LessonReminderSettings = {
   onlyWhenIncomplete: true,
   quietWeekends: false,
   preferredDay: undefined,
+  preferredLessonTitle: undefined,
   lastNotifiedDate: null,
   completedTodayDate: null,
 };
@@ -118,7 +120,8 @@ export function shouldTriggerDailyReminder(input: {
 
 export function buildDailyReminderPayload(
   preferredDay?: number,
-  now: Date = new Date()
+  now: Date = new Date(),
+  preferredLessonTitle?: string
 ): {
   title: string;
   body: string;
@@ -132,12 +135,19 @@ export function buildDailyReminderPayload(
     typeof preferredDay === "number" && Number.isInteger(preferredDay) && preferredDay >= 1
       ? preferredDay
       : null;
+  const cleanTitle = preferredLessonTitle?.trim();
 
   return {
     title: validDay
-      ? `Day ${validDay} Japanese lesson is ready`
+      ? cleanTitle
+        ? `Day ${validDay}: ${cleanTitle}`
+        : `Day ${validDay} Japanese lesson is ready`
       : "Time for today's Japanese lesson",
-    body: "Take 15 focused minutes with BENKYO Shimatsu and Guren to complete today's 3 daily steps.",
+    body: validDay
+      ? `Spend 15 focused minutes with BENKYO Shimatsu and Guren on Day ${validDay}${
+          cleanTitle ? ` (${cleanTitle})` : ""
+        }.`
+      : "Take 15 focused minutes with BENKYO Shimatsu and Guren to complete today's 3 daily steps.",
     tag: `benkyo-daily-lesson-${todayKey}`,
     url: validDay ? `/learn/${validDay}` : "/learn",
     icon: "/images/benkyo-sun-mark.png",
@@ -187,22 +197,55 @@ export function writeLessonReminderSettings(
   return merged;
 }
 
-export function markLessonCompletedToday(dayNumber: number, completedAt: Date = new Date()): void {
+export function markLessonCompletedToday(
+  dayNumber: number,
+  completedAt: Date = new Date(),
+  nextLessonTitle?: string
+): void {
   const current = readLessonReminderSettings();
   const todayKey = getLocalDateKey(completedAt);
   const nextPreferred = Math.min(365, Math.max(1, dayNumber + 1));
-  if (current.completedTodayDate === todayKey && current.preferredDay === nextPreferred) {
+  if (
+    current.completedTodayDate === todayKey &&
+    current.preferredDay === nextPreferred &&
+    (!nextLessonTitle || current.preferredLessonTitle === nextLessonTitle)
+  ) {
     return;
   }
   writeLessonReminderSettings({
     completedTodayDate: todayKey,
     preferredDay: nextPreferred,
+    preferredLessonTitle:
+      nextLessonTitle ??
+      (current.preferredDay === nextPreferred ? current.preferredLessonTitle : undefined),
   });
 }
 
-export function updateReminderTargetDay(dayNumber: number): void {
+export function updateReminderTargetDay(dayNumber: number, lessonTitle?: string): void {
   if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 365) return;
   const current = readLessonReminderSettings();
-  if (current.preferredDay === dayNumber) return;
-  writeLessonReminderSettings({ preferredDay: dayNumber });
+  const nextTitle = lessonTitle?.trim() || undefined;
+  if (
+    current.preferredDay === dayNumber &&
+    (!nextTitle || current.preferredLessonTitle === nextTitle)
+  ) {
+    return;
+  }
+  writeLessonReminderSettings({
+    preferredDay: dayNumber,
+    preferredLessonTitle: nextTitle,
+  });
+}
+
+export function syncSignedInResumeLesson(dayNumber: number, lessonTitle?: string): void {
+  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 365) return;
+  const current = readLessonReminderSettings();
+  const cleanTitle = lessonTitle?.trim() || undefined;
+  if (current.preferredDay === dayNumber && current.preferredLessonTitle === cleanTitle) {
+    return;
+  }
+  writeLessonReminderSettings({
+    preferredDay: dayNumber,
+    preferredLessonTitle: cleanTitle,
+  });
 }

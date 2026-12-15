@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -13,6 +12,7 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
+import { TimedFeedbackBanner } from "@/components/TimedFeedbackBanner";
 import {
   DAILY_TARGETS,
   DISCOVERY_SOURCES,
@@ -456,12 +456,12 @@ export function OnboardingWizardClient({
         </div>
       )}
 
-      {error && (
-        <div className="mt-4 flex items-start gap-2 rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-3 text-xs text-[var(--text)]">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--danger)]" />
-          <span>{error}</span>
-        </div>
-      )}
+      <TimedFeedbackBanner
+        variant="error"
+        message={error}
+        onDismiss={() => setError(null)}
+        className="mt-4"
+      />
 
       {/* Navigation Footer */}
       <div className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-4">

@@ -13,10 +13,12 @@ import {
 } from "lucide-react";
 import { getDb, schema } from "@/db";
 import { GurenEmblem } from "@/components/GurenEmblem";
+import { ShareProgressButton } from "@/components/ShareProgressModal";
 import {
   getBillingPolicy,
   getReviewQueueForSession,
   getUserLessonProgressList,
+  resolveUserResumeLesson,
 } from "@/db/queries";
 import { buildDashboardPacingNudge } from "@/lib/ai/guren-coach";
 import { getActiveUserSession } from "@/lib/auth/session";
@@ -89,7 +91,7 @@ export default async function DashboardPage() {
   }
 
   const db = process.env.DATABASE_URL ? getDb() : null;
-  const [progressRows, reviewQueue, onboardingRows] = await Promise.all([
+  const [progressRows, reviewQueue, onboardingRows, resumeTarget] = await Promise.all([
     getUserLessonProgressList(session.userId),
     getReviewQueueForSession(session.userId),
     db
@@ -104,17 +106,15 @@ export default async function DashboardPage() {
           .where(eq(schema.userOnboardingProfiles.userId, session.userId))
           .limit(1)
       : Promise.resolve([]),
+    resolveUserResumeLesson(session.userId, session.placementDay ?? 1),
   ]);
 
   const onboarding = onboardingRows[0] ?? null;
-  const completedCount = progressRows.filter((p) => p.status === "completed").length;
+  const completedCount = resumeTarget.completedCount;
   const startedCount = progressRows.length;
   const dueCount = reviewQueue.dueCount;
 
-  const lastCompletedDay = progressRows
-    .filter((p) => p.status === "completed")
-    .reduce((max, p) => Math.max(max, p.dayNumber), 0);
-  const nextSuggestedDay = Math.min(365, Math.max(session.placementDay || 1, lastCompletedDay + 1));
+  const nextSuggestedDay = resumeTarget.dayNumber;
   const nextAllowed = canAccessLearningDay(
     nextSuggestedDay,
     true,
@@ -196,6 +196,16 @@ export default async function DashboardPage() {
             >
               <span>Daily 10:00 AM Reminder</span>
             </Link>
+            <ShareProgressButton
+              target={{
+                kind: "progress",
+                completedCount,
+                currentDay: nextSuggestedDay,
+                lessonTitle: resumeTarget.title,
+                reviewCardCount: reviewQueue.cards.length,
+              }}
+              className="min-h-[44px] text-sm"
+            />
           </div>
         </div>
       </section>

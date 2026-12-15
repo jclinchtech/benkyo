@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, MessageSquarePlus, Send } from "lucide-react";
+import { Loader2, MessageSquarePlus, Send } from "lucide-react";
+import { TimedFeedbackBanner } from "@/components/TimedFeedbackBanner";
 import {
   SUGGESTION_CATEGORIES,
   SUGGESTION_CATEGORY_LABELS,
@@ -185,33 +186,25 @@ export function SuggestionBoxClient({ isSignedIn, initialItems }: SuggestionBoxC
             />
           </div>
 
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-3 text-xs font-medium text-[var(--danger)]"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
-          )}
+          <TimedFeedbackBanner
+            variant="error"
+            message={error}
+            onDismiss={() => setError(null)}
+          />
 
-          {submittedId && !error && (
-            <div
-              role="status"
-              className="flex items-start gap-2 rounded-md border border-[var(--success)]/35 bg-[var(--success)]/10 p-3 text-xs text-[var(--text)]"
-            >
-              <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]"
-                aria-hidden="true"
-              />
-              <div>
-                <p className="font-semibold text-[var(--success)]">
-                  Suggestion received. Thank you for helping improve BENKYO.
-                </p>
-                <p className="mt-0.5 text-[var(--text-muted)]">Reference: {submittedId}</p>
-              </div>
-            </div>
-          )}
+          <TimedFeedbackBanner
+            variant="success"
+            message={
+              submittedId && !error
+                ? "Suggestion received. Thank you for helping improve BENKYO."
+                : null
+            }
+            onDismiss={() => setSubmittedId(null)}
+          >
+            {submittedId && (
+              <p className="mt-0.5 text-[var(--text-muted)]">Reference: {submittedId}</p>
+            )}
+          </TimedFeedbackBanner>
 
           <button
             type="submit"

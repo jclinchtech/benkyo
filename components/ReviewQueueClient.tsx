@@ -11,6 +11,11 @@ import {
   Volume2,
 } from "lucide-react";
 import { GurenEmblem } from "@/components/GurenEmblem";
+import {
+  ShareProgressButton,
+  SharePromptBanner,
+} from "@/components/ShareProgressModal";
+import { TimedFeedbackBanner } from "@/components/TimedFeedbackBanner";
 import type { ReviewCardView } from "@/db/queries";
 import { buildPreRecallReviewHint } from "@/lib/ai/guren-coach";
 import { playJapaneseAudio } from "@/lib/audio/play-japanese";
@@ -48,6 +53,7 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
   const [submitting, setSubmitting] = useState(false);
   const [reviewedCount, setReviewedCount] = useState(0);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [statusVariant, setStatusVariant] = useState<"success" | "error" | "info">("info");
 
   const currentCard = cards[currentIndex] ?? null;
 
@@ -92,6 +98,7 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
           error?: string;
         };
         if (!res.ok) {
+          setStatusVariant("error");
           setStatusNotice(data.error ?? "Unable to save review rating.");
           return;
         }
@@ -99,8 +106,10 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
           data.scheduledDays ?? 0,
           data.intervalMinutes ?? 10
         );
+        setStatusVariant("success");
         setStatusNotice(`Saved: we will show this card again in ${label}.`);
       } else {
+        setStatusVariant("info");
         setStatusNotice("Practice preview completed. Sign in to save your review schedule.");
       }
 
@@ -109,6 +118,7 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
       setHintUsed(false);
       setCurrentIndex((prev) => prev + 1);
     } catch {
+      setStatusVariant("error");
       setStatusNotice("Network error saving review.");
     } finally {
       setSubmitting(false);
@@ -161,6 +171,29 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
           >
             Back to 60-Day Path
           </Link>
+          <ShareProgressButton
+            target={{
+              kind: "progress",
+              completedCount: 0,
+              currentDay: 1,
+              reviewCardCount: cards.length,
+            }}
+            label="Share Session"
+            className="min-h-[44px] text-sm"
+          />
+        </div>
+        <div className="mt-5 text-left">
+          <SharePromptBanner
+            promptKey={`review:${reviewedCount}:${cards.length}`}
+            headline="Nice review session!"
+            subtext={`You practiced ${reviewedCount} Japanese card${reviewedCount === 1 ? "" : "s"}. Want to share your progress?`}
+            target={{
+              kind: "progress",
+              completedCount: 0,
+              currentDay: 1,
+              reviewCardCount: cards.length,
+            }}
+          />
         </div>
       </section>
     );
@@ -217,14 +250,27 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
               </span>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => speak(currentCard.frontJapanese)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--primary)] btn-tactile"
-          >
-            <Volume2 className="h-4 w-4" aria-hidden="true" />
-            <span>Listen</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => speak(currentCard.frontJapanese)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--primary)] btn-tactile"
+            >
+              <Volume2 className="h-4 w-4" aria-hidden="true" />
+              <span>Listen</span>
+            </button>
+            <ShareProgressButton
+              target={{
+                kind: "card",
+                frontJapanese: currentCard.frontJapanese,
+                frontKana: currentCard.frontKana,
+                frontRomaji: currentCard.frontRomaji,
+                backEnglish: currentCard.backEnglish,
+              }}
+              label="Share Card"
+              className="min-h-[38px]"
+            />
+          </div>
         </div>
 
         <div className="my-8 text-center">
@@ -318,11 +364,12 @@ export function ReviewQueueClient({ initialCards, persisted }: ReviewQueueClient
           </div>
         )}
 
-        {statusNotice && (
-          <p className="mt-4 text-center text-xs font-medium text-[var(--text-muted)]">
-            {statusNotice}
-          </p>
-        )}
+        <TimedFeedbackBanner
+          variant={statusVariant}
+          message={statusNotice}
+          onDismiss={() => setStatusNotice(null)}
+          className="mt-4"
+        />
       </section>
     </div>
   );

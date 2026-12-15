@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  AlertCircle,
-  CheckCircle2,
   Compass,
   Eye,
   EyeOff,
@@ -15,10 +13,12 @@ import {
 } from "lucide-react";
 import { getAuthClient } from "@/lib/auth/client";
 import { transferGuestProgress } from "@/lib/guest-progress";
+import { TimedFeedbackBanner } from "@/components/TimedFeedbackBanner";
 import { BenkyoLogoMark, FujiBlossomArtwork } from "@/components/WashiIllustrations";
 
 interface AuthPanelClientProps {
   nextPath: string;
+  hasExplicitNext?: boolean;
   initialMode?: "signin" | "signup";
   previewDay?: number | null;
   currentUser: {
@@ -28,6 +28,7 @@ interface AuthPanelClientProps {
     accountStatus: string;
     hasCompletedOnboarding: boolean;
     placementDay: number;
+    resumeDay?: number;
   } | null;
 }
 
@@ -42,6 +43,7 @@ const STUDY_PILLARS = [
  */
 export function AuthPanelClient({
   nextPath,
+  hasExplicitNext = false,
   initialMode = "signin",
   previewDay = null,
   currentUser,
@@ -184,7 +186,21 @@ export function AuthPanelClient({
         keepalive: true,
       }).catch(() => null);
       await transferGuestProgress().catch(() => null);
-      navigateWithSessionSync(safeNext);
+      let destination = safeNext;
+      if (!hasExplicitNext) {
+        try {
+          const resumeRes = await fetch("/api/lessons/resume");
+          if (resumeRes.ok) {
+            const resumeData = (await resumeRes.json()) as { path?: string };
+            if (resumeData.path && resumeData.path.startsWith("/learn/")) {
+              destination = resumeData.path;
+            }
+          }
+        } catch {
+          // Fallback cleanly to safeNext
+        }
+      }
+      navigateWithSessionSync(destination);
       return;
     } catch (thrownErr) {
       setError(
@@ -262,10 +278,10 @@ export function AuthPanelClient({
 
           <div className="mt-5 flex flex-wrap gap-2">
             <Link
-              href={`/learn/${currentUser.placementDay}`}
+              href={`/learn/${currentUser.resumeDay ?? currentUser.placementDay}`}
               className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white btn-tactile"
             >
-              Continue Day {currentUser.placementDay}
+              Continue Day {currentUser.resumeDay ?? currentUser.placementDay}
             </Link>
             <button
               type="button"
@@ -474,22 +490,17 @@ export function AuthPanelClient({
             </div>
           )}
 
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-3 text-xs text-[var(--danger)]"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
-          )}
+          <TimedFeedbackBanner
+            variant="error"
+            message={error}
+            onDismiss={() => setError(null)}
+          />
 
-          {successNote && (
-            <div className="flex items-start gap-2 rounded-md border border-[var(--success)]/40 bg-[var(--success)]/10 p-3 text-xs text-[var(--success)]">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{successNote}</span>
-            </div>
-          )}
+          <TimedFeedbackBanner
+            variant="success"
+            message={successNote}
+            onDismiss={() => setSuccessNote(null)}
+          />
 
           <button
             type="submit"
